@@ -1,0 +1,20 @@
+{
+  "name": "marocturf-apify",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Apify Actor: Morocco SOREC & PMU horse racing data (programme, runners, results, press consensus)",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node --test tests/",
+    "smoke": "node scripts/live-smoke.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "apify": "^3.4.0",
+    "cheerio": "^1.0.0"
+  }
+}
