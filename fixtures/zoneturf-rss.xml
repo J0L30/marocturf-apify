@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+				<rss version="2.0">
+					<channel>
+						<title>Zone-Turf.fr : toute l'actualité des courses hippiques</title>
+						<link>https://www.zone-turf.fr</link>
+						<description>Les courses hippiques  : zone-turf.fr</description>
+						<language>fr</language>
+						<copyright>Copyright www.zone-turf.fr</copyright>
+						<pubDate>Tue, 22 Dec 2026 05:46:19 +0100</pubDate>
+						<lastBuildDate>Tue, 22 Dec 2026 05:46:19 +0100</lastBuildDate>
+						<ttl>2</ttl>
+						<category>Actualité des courses hippiques</category>
+						<webMaster>webmaster@zone-turf.fr (Webmaster ZoneTurf)</webMaster>
+						<image>
+							<title>Logo ZoneTurf</title>
+							<url>https://www.zone-turf.fr/images/logo.gif</url>
+							<link>https://www.zone-turf.fr</link>
+						</image>
+		<item>
+			<title>Les top chances du mardi 22 décembre 2026</title>
+			<link>https://www.zone-turf.fr/actualite/trot/les-top-chances-du-mardi-22-decembre-2026-131203.html</link>
+			<description>Ce mardi 22 décembre, trois réunions PMU principales sont programmées sur les hippodromes …</description>
+			<pubDate>Mon, 21 Dec 2026 17:19:58 +0100</pubDate>
+			<category>Trot</category>
+		</item>
+<item>
+			<title>Résultats PMU : Arrivée du Quinté du jour</title>
+			<link>https://www.zone-turf.fr/actualite/plat/resultats-pmu-arrivee-du-quinte-du-jour-131204.html</link>
+			<description>14 chevaux âgés de 3 ans et Plus disputaient la course du Prix du Mont Saint-Michel sur la …</description>
+			<pubDate>Mon, 21 Dec 2026 14:10:05 +0100</pubDate>
+			<category>Plat</category>
+		</item>
+<item>
+			<title>Favori du Tiercé du jour : Tamyz (114)</title>
+			<link>https://www.zone-turf.fr/actualite/plat/favori-du-tierce-du-jour-tamyz-114-131202.html</link>
+			<description></description>
+			<pubDate>Mon, 21 Dec 2026 11:00:00 +0100</pubDate>
+			<category>Plat</category>
+		</item>
+<item>
+			<title>Quinté Plus du jour : Les premières cotes</title>
+			<link>https://www.zone-turf.fr/actualite/plat/quinte-plus-du-jour-les-premieres-cotes-131201.html</link>
+			<description>L&#039;hippodrome de Deauville sera le théâtre du Quinté Plus du jour. Quatorze participants …</description>
+			<pubDate>Mon, 21 Dec 2026 10:10:00 +0100</pubDate>
+			<category>Plat</category>
+		</item>
+<item>
+			<title>Quinté+ PMU : Joyeux du Landret est un bonne base</title>
+			<link>https://www.zone-turf.fr/actualite/trot/quinte-pmu-joyeux-du-landret-est-un-bonne-base-131194.html</link>
+			<description>Dix-sept trotteurs expérimentés participent à ce Quinté+ parcouru sur la grande piste de …</description>
+			<pubDate>Mon, 21 Dec 2026 10:10:00 +0100</pubDate>
+			<category>Trot</category>
+		</item>
+</channel>
+</rss>

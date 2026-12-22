@@ -1,0 +1,193 @@
+{
+ "programme": {
+  "cached": true,
+  "date": 1797807600000,
+  "timezoneOffset": 3600000,
+  "reunions": [
+   {
+    "cached": false,
+    "timezoneOffset": 3600000,
+    "dateReunion": 1797807600000,
+    "numOfficiel": 1,
+    "numOfficielReunionPrecedente": null,
+    "numOfficielReunionSuivante": 2,
+    "numExterne": 1,
+    "nature": "DIURNE",
+    "hippodrome": {
+     "code": "DEA",
+     "libelleCourt": "DEAUVILLE",
+     "libelleLong": "HIPPODROME DE DEAUVILLE"
+    },
+    "pays": {
+     "code": "FRA",
+     "libelle": "FRANCE"
+    },
+    "courses": [
+     {
+      "cached": false,
+      "arriveeDefinitive": true,
+      "departImminent": false,
+      "timezoneOffset": 3600000,
+      "numReunion": 1,
+      "numExterneReunion": 1,
+      "numOrdre": 1,
+      "numExterne": 1,
+      "heureDepart": 1797857700000,
+      "libelle": "PRIX DU MONT SAINT-MICHEL",
+      "libelleCourt": "DU MT ST-MICHEL",
+      "montantPrix": 50900,
+      "parcours": "2500 M. (PISTE EN SABLE FIBRE)",
+      "distance": 2500,
+      "distanceUnit": "METRE",
+      "corde": "CORDE_DROITE",
+      "discipline": "PLAT",
+      "specialite": "PLAT",
+      "categorieParticularite": "HANDICAP_DIVISE",
+      "conditionAge": "TROIS_ANS_ET_PLUS",
+      "conditionSexe": "TOUS_CHEVAUX",
+      "nombreDeclaresPartants": 16,
+      "grandPrixNationalTrot": false,
+      "numSocieteMere": 1331,
+      "pariMultiCourses": false,
+      "pariSpecial": false,
+      "montantTotalOffert": 50900,
+      "montantOffert1er": 25450,
+      "montantOffert2eme": 9671,
+      "montantOffert3eme": 7126,
+      "montantOffert4eme": 4581,
+      "montantOffert5eme": 2036,
+      "conditions": "Pour chevaux entiers, hongres et juments de 3 ans et au-dessus. Conformément aux Conditions Générales, les 3 ans bénéficieront d'un avantage de 2 kg. Un souvenir sera offert au propriétaire du cheval gagnant par FRANCE GALOP.",
+      "numCourseDedoublee": 1,
+      "typePiste": "GAZON",
+      "statut": "ARRIVEE_DEFINITIVE_COMPLETE",
+      "categorieStatut": "ARRIVEE",
+      "dureeCourse": 155610,
+      "participants": [],
+      "ecuries": [],
+      "penetrometre": {
+       "heureMesure": "2026-12-21T10:30",
+       "intitule": "PSF STANDARD",
+       "commentaire": ""
+      },
+      "incidents": [
+       {
+        "type": "NON_PARTANT",
+        "numeroParticipants": [
+         4,
+         15
+        ]
+       }
+      ],
+      "rapportsDefinitifsDisponibles": true,
+      "isArriveeDefinitive": true,
+      "isDepartImminent": false,
+      "isDepartAJPlusUn": false,
+      "replayDisponible": true,
+      "epcPourTousParis": true,
+      "courseTrackee": false,
+      "courseExclusiveInternet": false,
+      "formuleChampLibreIndisponible": false,
+      "hasEParis": true,
+      "ordreArrivee": [
+       [3], [8], [6], [14], [1], [12], [16], [2], [11], [5], [13], [7], [9], [10]
+      ]
+     }
+    ],
+    "audience": "NATIONAL",
+    "statut": "TERMINEE",
+    "disciplinesMere": ["PLAT"],
+    "specialites": ["PLAT"]
+   },
+   {
+    "cached": false,
+    "timezoneOffset": 3600000,
+    "dateReunion": 1797807600000,
+    "numOfficiel": 3,
+    "numOfficielReunionPrecedente": 2,
+    "numOfficielReunionSuivante": 4,
+    "numExterne": 3,
+    "nature": "DIURNE",
+    "hippodrome": {
+     "code": "ARG",
+     "libelleCourt": "ARGENTAN",
+     "libelleLong": "HIPPODROME D'ARGENTAN"
+    },
+    "pays": {
+     "code": "FRA",
+     "libelle": "FRANCE"
+    },
+    "courses": [
+     {
+      "cached": false,
+      "arriveeDefinitive": true,
+      "departImminent": false,
+      "timezoneOffset": 3600000,
+      "numReunion": 3,
+      "numExterneReunion": 3,
+      "numOrdre": 1,
+      "numExterne": 1,
+      "heureDepart": 1797850260000,
+      "libelle": "PRIX MICHEL FOUCAULT",
+      "libelleCourt": "MICHEL FOUCAULT",
+      "montantPrix": 6000,
+      "parcours": "",
+      "distance": 2875,
+      "distanceUnit": "METRE",
+      "corde": "CORDE_DROITE",
+      "discipline": "ATTELE",
+      "specialite": "TROT_ATTELE",
+      "categorieParticularite": "AMATEURS",
+      "conditionSexe": "TOUS_CHEVAUX",
+      "nombreDeclaresPartants": 15,
+      "grandPrixNationalTrot": false,
+      "numSocieteMere": 610203,
+      "pariMultiCourses": false,
+      "pariSpecial": false,
+      "montantTotalOffert": 6000,
+      "montantOffert1er": 2700,
+      "montantOffert2eme": 1500,
+      "montantOffert3eme": 840,
+      "montantOffert4eme": 480,
+      "montantOffert5eme": 300,
+      "conditions": "PRIX MICHEL FOUCAULT Course  3 Course F CHALLENGE UNAT AMATEURS 6.000. - Attelé. - 2.875 mètres. 2.700, 1.500, 840, 480, 300, 120, 60.- dont 5.800 alloués par la S.E.T.F. et 200 par les Amateurs. Pour 6 à 9 ans inclus, n'ayant pas gagné 101.000. Sont seules admises à driver les personnes ayant gagné au moins deux courses ou ayant couru au moins trente fois.",
+      "numCourseDedoublee": 0,
+      "statut": "ARRIVEE_DEFINITIVE_COMPLETE",
+      "categorieStatut": "ARRIVEE",
+      "dureeCourse": 225900,
+      "participants": [],
+      "ecuries": [],
+      "incidents": [
+       {
+        "type": "DISQUALIFIE_POUR_ALLURE_IRREGULIERE",
+        "numeroParticipants": [3]
+       }
+      ],
+      "rapportsDefinitifsDisponibles": true,
+      "isArriveeDefinitive": true,
+      "isDepartImminent": false,
+      "isDepartAJPlusUn": false,
+      "replayDisponible": true,
+      "epcPourTousParis": true,
+      "courseTrackee": false,
+      "courseExclusiveInternet": false,
+      "formuleChampLibreIndisponible": false,
+      "hasEParis": true,
+      "ordreArrivee": [
+       [14], [8], [15], [13], [9], [5], [2], [4], [11], [6]
+      ]
+     }
+    ],
+    "audience": "NATIONAL",
+    "statut": "TERMINEE",
+    "disciplinesMere": ["TROT"],
+    "specialites": ["TROT_ATTELE", "TROT_MONTE"]
+   }
+  ],
+  "prochainesCoursesAPartir": [],
+  "datesProgrammesDisponibles": ["22122026", "23122026"]
+ },
+ "timestampPMU": {
+  "timestamp": 1797914831944,
+  "timezoneOffset": 3600000
+ }
+}
