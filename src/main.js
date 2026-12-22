@@ -1,4 +1,4 @@
-import { Actor } from 'apify';
+import { Actor, log } from 'apify';
 import { fetchJson, fetchText } from './http.js';
 import {
   isValidISODate,
@@ -267,13 +267,13 @@ try {
   }
 
   await Actor.setValue('RUN_SUMMARY', summary);
-  Actor.log.info(
+  log.info(
     `MarocTurf: ${summary.races} race items for ${runDate} (FR: ${summary.by_country.FR}, MA: ${summary.by_country.MA})`,
   );
 } catch (err) {
   summary.errors.push({ source: 'run', error: errorMessage(err) });
   await Actor.setValue('RUN_SUMMARY', summary).catch(() => {});
-  Actor.log.error(`MarocTurf run failed: ${errorMessage(err)}`);
+  log.error(`MarocTurf run failed: ${errorMessage(err)}`);
   throw err;
 } finally {
   await Actor.exit();
