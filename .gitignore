@@ -1,0 +1,7 @@
+node_modules/
+storage/
+apify_storage/
+.env
+npm-debug.log*
+*.log
+package-lock.json
