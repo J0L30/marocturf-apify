@@ -1,0 +1,18 @@
+{
+  "actorSpecification": 1,
+  "name": "marocturf-racing-data",
+  "title": "MarocTurf: Morocco & France Horse Racing Data",
+  "description": "Morocco SOREC and France PMU horse racing data. One item per race: runners, results, payouts, press consensus and credited public sources.",
+  "version": "0.1",
+  "buildTag": "latest",
+  "dockerfile": "../Dockerfile",
+  "readme": "../README.md",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  },
+  "defaultMemoryMbytes": 512,
+  "minMemoryMbytes": 128,
+  "maxMemoryMbytes": 1024,
+  "inputSchema": "./input_schema.json",
+  "outputSchema": "./output_schema.json"
+}

@@ -1,0 +1,19 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "MarocTurf racing data output",
+  "description": "Race items with runners, results, payouts, press consensus and credited sources.",
+  "properties": {
+    "raceItems": {
+      "type": "string",
+      "title": "Race items",
+      "description": "One item per race.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    },
+    "runSummary": {
+      "type": "string",
+      "title": "Run summary",
+      "description": "Counts per country, source status and errors of the run.",
+      "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/RUN_SUMMARY"
+    }
+  }
+}

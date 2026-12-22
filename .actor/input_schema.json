@@ -1,0 +1,45 @@
+{
+  "title": "MarocTurf horse racing data",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "date": {
+      "title": "Race date",
+      "type": "string",
+      "description": "Race date in YYYY-MM-DD format. Leave empty to use today's date (UTC).",
+      "editor": "textfield",
+      "default": "",
+      "pattern": "^$|^\\d{4}-\\d{2}-\\d{2}$",
+      "nullable": true
+    },
+    "country": {
+      "title": "Country",
+      "type": "string",
+      "description": "MA = Morocco only, FR = France only, ALL = Morocco + France.",
+      "editor": "select",
+      "default": "ALL",
+      "enum": ["ALL", "MA", "FR"],
+      "enumTitles": ["Morocco + France (ALL)", "Morocco (MA)", "France (FR)"]
+    },
+    "include": {
+      "title": "Include",
+      "type": "object",
+      "description": "Choose what to fetch. Keys: programme (runners and race info), results (arrival and payouts when published), consensus (public press sources that name each horse). All default to true.",
+      "editor": "json",
+      "default": {
+        "programme": true,
+        "results": true,
+        "consensus": true
+      }
+    },
+    "maxRaces": {
+      "title": "Maximum number of races",
+      "type": "integer",
+      "description": "Optional cap on the number of race items to return. Leave empty for no cap.",
+      "editor": "number",
+      "minimum": 1,
+      "nullable": true
+    }
+  },
+  "required": []
+}

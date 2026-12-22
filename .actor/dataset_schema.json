@@ -1,0 +1,46 @@
+{
+  "actorSpecification": 1,
+  "fields": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "date": { "type": "string", "title": "Date", "description": "Race date (YYYY-MM-DD)" },
+      "country": { "type": "string", "title": "Country", "description": "ISO 2-letter country code: FR or MA" },
+      "venue": { "type": "string", "title": "Venue", "description": "Racecourse name" },
+      "race_number": { "type": "integer", "title": "Race number", "description": "Race number at the meeting" },
+      "race_name": { "type": "string", "title": "Race name" },
+      "discipline": { "type": "string", "title": "Discipline", "description": "plat, trot, obstacle or empty when unknown" },
+      "distance": { "type": "integer", "title": "Distance (m)" },
+      "going": { "type": "string", "title": "Going", "description": "Track going (ground condition). Empty when the source does not publish it." },
+      "race_time": { "type": "string", "title": "Race time", "description": "Start time, ISO 8601 UTC" },
+      "runners": { "type": "array", "title": "Runners" },
+      "arrival": { "type": "array", "title": "Arrival", "description": "Finishing order when published" },
+      "payouts": { "type": "array", "title": "Payouts", "description": "Public pari-mutuel payouts when published" },
+      "consensus": { "type": "array", "title": "Press consensus", "description": "Number of distinct public press sources that name each horse" },
+      "sources": { "type": "array", "title": "Sources", "description": "Public sources used for this race: name and url" },
+      "fetched_at": { "type": "string", "title": "Fetched at", "description": "ISO 8601 UTC timestamp of the run" },
+      "language": { "type": "object", "title": "Language fields", "description": "Race name and venue in fr, ar and en when the source provides them" }
+    }
+  },
+  "views": {
+    "overview": {
+      "title": "Races",
+      "transformation": {
+        "fields": ["date", "country", "venue", "race_number", "race_name", "discipline", "distance", "race_time"]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "date": { "label": "Date", "format": "text" },
+          "country": { "label": "Country", "format": "text" },
+          "venue": { "label": "Venue", "format": "text" },
+          "race_number": { "label": "Race", "format": "number" },
+          "race_name": { "label": "Name", "format": "text" },
+          "discipline": { "label": "Discipline", "format": "text" },
+          "distance": { "label": "Distance (m)", "format": "number" },
+          "race_time": { "label": "Time (UTC)", "format": "text" }
+        }
+      }
+    }
+  }
+}
