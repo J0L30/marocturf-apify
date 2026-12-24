@@ -110,12 +110,8 @@ export function buildRaceRecord({
     missing_odds,
     missing_jockey,
     missing_trainer,
-    language: language ?? makeLanguage(),
-    missing_runners,
-    missing_odds,
-    missing_jockey,
-    missing_trainer,
     missing_consensus,
+    language: language ?? makeLanguage(),
   };
 }
 
