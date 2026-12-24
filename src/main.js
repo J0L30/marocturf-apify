@@ -103,6 +103,7 @@ try {
   const wantFR = country === 'FR' || country === 'ALL';
   const wantMA = country === 'MA' || country === 'ALL';
   const records = [];
+  const feedItems = [];
   const limitReached = () => maxRaces !== null && records.length >= maxRaces;
 
   for (const runDate of dates) {
@@ -223,7 +224,6 @@ try {
     }
 
     // ---- Public press RSS feeds (consensus) ----
-    const feedItems = [];
     if (include.consensus) {
       for (const feed of PRESS_FEEDS) {
         try {
