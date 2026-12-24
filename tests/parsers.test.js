@@ -146,7 +146,7 @@ test('build PMU race record end to end from fixtures', () => {
   assert.equal(record.distance, 2500);
   assert.equal(record.going, '');
   assert.equal(record.runners.length, 14);
-  assert.deepEqual(Object.keys(record.runners[0]), ['number', 'name', 'age', 'sex', 'weight', 'jockey', 'trainer', 'form', 'odds']);
+  assert.deepEqual(Object.keys(record.runners[0]), ['number', 'name', 'age', 'sex', 'weight', 'jockey', 'trainer', 'form', 'breed', 'odds']);
   assert.deepEqual(record.arrival[0], { place: 1, number: 3, name: 'QUIET KING' });
   assert.equal(record.arrival.length, 14);
   assert.ok(record.payouts.length > 0);

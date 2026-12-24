@@ -15,7 +15,17 @@ import {
   pmuProgrammeUrl,
   pmuRapportsUrl,
 } from './sources/pmu.js';
-import { SOREC_PAGES, SOREC_SOURCE_NAME, parseSorecHtml } from './sources/sorec.js';
+import {
+  CASACOURSES_RSS_URL,
+  CASACOURSES_SOURCE_NAME,
+  collectCpcEntries,
+  cpcIndexUrl,
+  hasSorecProgramme,
+  parseCasacoursesRss,
+  parseCpcDetail,
+  parseSorecProgramme,
+  sorecProgrammeUrl,
+} from './sources/casacourses.js';
 import { EQUIDIA_SOURCE_NAME, equidiaUrl, parseEquidiaState } from './sources/equidia.js';
 import { LETROT_LISTING_URL, LETROT_SOURCE_NAME, parseLetrotJsonLd } from './sources/letrot.js';
 import { PRESS_FEEDS, buildConsensus, parseRssItems } from './sources/consensus.js';
@@ -111,25 +121,80 @@ try {
     }
   }
 
-  // ---- SOREC public pages (Morocco) ----
-  let sorecMeetings = [];
+  // ---- CasaCourses (Morocco) ----
+  const casaRaces = [];
+  const rssKhemissetPayouts = [];
   if (wantMA) {
-    const pages = [];
-    for (const url of Object.values(SOREC_PAGES)) {
+    const casaPages = [];
+    // 1) RSS (used to enrich Khemisset payouts + summary)
+    if (include.results || include.programme) {
       try {
-        const html = await fetchText(url, { timeoutMs: 15000 });
-        const meetings = parseSorecHtml(html, url);
-        sorecMeetings.push(...meetings);
-        pages.push({ url, ok: true, bytes: html.length, structured_meetings: meetings.length });
+        const xml = await fetchText(CASACOURSES_RSS_URL, { timeoutMs: 15000 });
+        const parsed = parseCasacoursesRss(xml);
+        for (const r of parsed) {
+          if (r.date !== runDate) continue;
+          if (r.venue === 'Khémisset') rssKhemissetPayouts.push(...(r.payouts ?? []));
+        }
+        casaPages.push({ url: CASACOURSES_RSS_URL, ok: true, items: parsed.length });
       } catch (err) {
-        pages.push({ url, ok: false, error: errorMessage(err) });
+        casaPages.push({ url: CASACOURSES_RSS_URL, ok: false, error: errorMessage(err) });
+        summary.errors.push({ source: 'casacourses', url: CASACOURSES_RSS_URL, error: errorMessage(err) });
       }
     }
-    summary.sorec = {
-      pages,
-      meetings: sorecMeetings.length,
-      races: sorecMeetings.reduce((n, m) => n + (m.races?.length ?? 0), 0),
-    };
+    // 2) CPC index + details
+    try {
+      const entries = await collectCpcEntries(fetchText, runDate);
+      for (const e of entries) {
+        try {
+          const html = await fetchText(e.url, { timeoutMs: 20000 });
+          const race = parseCpcDetail(html, e.url);
+          if (!race.date) race.date = e.date;
+          if (!race.venue) race.venue = e.venue;
+          if (!race.race_number) race.race_number = e.race_number;
+          if (!race.race_time && e.time) {
+            const d = race.date || e.date;
+            race.race_time = d ? new Date(`${d}T${e.time}:00Z`).toISOString() : '';
+          }
+          // Enrich Khemisset races with RSS payouts (Ordre/Desordre/Bonus/Nota)
+          if (race.venue === 'Khémisset' && rssKhemissetPayouts.length) {
+            const seen = new Set((race.payouts ?? []).map((p) => `${p.bet_type}|${p.dividend}`));
+            for (const p of rssKhemissetPayouts) {
+              const key = `${p.bet_type}|${p.dividend}`;
+              if (seen.has(key)) continue;
+              seen.add(key);
+              race.payouts = race.payouts ?? [];
+              race.payouts.push(p);
+            }
+            // credit RSS source handled in sources below? add marker
+            race._rss = true;
+          }
+          casaRaces.push(race);
+        } catch (err) {
+          summary.errors.push({ source: 'casacourses', url: e.url, error: errorMessage(err) });
+        }
+      }
+      casaPages.push({ url: cpcIndexUrl(0), ok: true, entries: entries.length });
+    } catch (err) {
+      casaPages.push({ url: cpcIndexUrl(0), ok: false, error: errorMessage(err) });
+      summary.errors.push({ source: 'casacourses', url: cpcIndexUrl(0), error: errorMessage(err) });
+    }
+    // 3) SOREC programme pages (only known range)
+    if (hasSorecProgramme(runDate)) {
+      const url = sorecProgrammeUrl(runDate);
+      try {
+        const html = await fetchText(url, { timeoutMs: 20000 });
+        const races = parseSorecProgramme(html, url);
+        for (const r of races) {
+          if (!r.date) r.date = runDate;
+          casaRaces.push(r);
+        }
+        casaPages.push({ url, ok: true, races: races.length });
+      } catch (err) {
+        casaPages.push({ url, ok: false, error: errorMessage(err) });
+        summary.errors.push({ source: 'casacourses', url, error: errorMessage(err) });
+      }
+    }
+    summary.casacourses = { pages: casaPages, races: casaRaces.length };
   }
 
   // ---- Public press RSS feeds (consensus) ----
@@ -211,50 +276,79 @@ try {
     }
   }
 
-  // ---- SOREC races (only when a SOREC page gives structured races) ----
-  for (const meeting of sorecMeetings) {
-    for (const race of meeting.races ?? []) {
-      if (limitReached()) break;
-      const sourceUrl = meeting.source_url || SOREC_PAGES.courses;
-      records.push(
-        buildRaceRecord({
-          date: race.date || meeting.date || runDate,
-          country: 'MA',
-          venue: race.venue || meeting.venue,
-          race_number: race.race_number,
-          race_name: race.race_name,
-          discipline: race.discipline,
-          distance: race.distance,
-          going: race.going,
-          race_time: race.race_time,
-          runners: race.runners ?? [],
-          arrival: [],
-          payouts: [],
-          sources: [{ name: SOREC_SOURCE_NAME, url: sourceUrl }],
-          fetched_at: fetchedAt,
-          language: makeLanguage({
-            frRaceName: race.race_name,
-            frVenue: meeting.venue,
-            arRaceName: race.race_name_ar ?? '',
-            arVenue: meeting.venue_ar ?? '',
-            enRaceName: race.race_name_en ?? '',
-            enVenue: meeting.venue_en ?? '',
-          }),
+  // ---- CasaCourses races (Morocco) ----
+  // Dedupe by (date, venue, race_number, race_time)
+  const casaSeen = new Set();
+  for (const race of casaRaces) {
+    if (limitReached()) break;
+    const venue = race.venue ?? '';
+    const rn = race.race_number ?? '';
+    const rt = race.race_time ?? '';
+    const key = `${race.date}|${venue}|${rn}|${rt}|${race.race_name ?? ''}`;
+    if (casaSeen.has(key)) continue;
+    casaSeen.add(key);
+    const isProgramme = hasSorecProgramme(race.date || runDate) && (race.runners !== null);
+    const runners = race.runners === undefined ? null : race.runners;
+    const missingRunners = runners === null || (Array.isArray(runners) && runners.length === 0);
+    // For programme races runners present -> not missing
+    const runnersMissing = (runners === null || (Array.isArray(runners) && runners.length === 0)) && !isProgramme;
+    const finalRunners = isProgramme ? (runners ?? []) : (runners === null ? null : (runners.length ? runners : null));
+    const missingRunnersFlag = finalRunners === null || (Array.isArray(finalRunners) && finalRunners.length === 0);
+    const oddsMissing = finalRunners === null || finalRunners.some((r) => !Number.isFinite(r?.odds));
+    const jockeyMissing = finalRunners === null || finalRunners.some((r) => !r?.jockey);
+    const trainerMissing = finalRunners === null || finalRunners.some((r) => !r?.trainer);
+    records.push(
+      buildRaceRecord({
+        date: race.date || runDate,
+        country: 'MA',
+        venue,
+        race_number: race.race_number ?? null,
+        race_name: race.race_name ?? '',
+        discipline: race.discipline ?? '',
+        distance: race.distance ?? null,
+        going: race.going ?? '',
+        race_time: race.race_time ?? '',
+        runners: finalRunners,
+        arrival: race.arrival ?? [],
+        payouts: race.payouts ?? [],
+        sources: [
+          { name: CASACOURSES_SOURCE_NAME, url: race.source_url },
+          ...(race._rss ? [{ name: 'CasaCourses RSS (casacourses.com)', url: CASACOURSES_RSS_URL }] : []),
+        ],
+        fetched_at: fetchedAt,
+        language: makeLanguage({
+          frRaceName: race.race_name ?? '',
+          frVenue: venue,
         }),
-      );
-    }
+        missing_runners: missingRunnersFlag,
+        missing_odds: oddsMissing,
+        missing_jockey: jockeyMissing,
+        missing_trainer: trainerMissing,
+        missing_consensus: true,
+      }),
+    );
   }
 
   // ---- Consensus from public press sources ----
   if (include.consensus) {
     for (const record of records) {
-      record.consensus = buildConsensus(record.runners, feedItems);
+      record.consensus = buildConsensus(record.runners ?? [], feedItems);
       const named = new Set(record.consensus.flatMap((c) => c.sources ?? []));
       for (const feed of feedItems) {
         if (named.has(feed.source)) record.sources.push({ name: feed.source, url: feed.site });
       }
       record.sources = dedupeSources(record.sources);
     }
+  }
+  // null policy flags
+  for (const record of records) {
+    const runners = record.runners;
+    const missingRunners = runners === null || (Array.isArray(runners) && runners.length === 0);
+    record.missing_runners = missingRunners;
+    record.missing_odds = missingRunners || (runners ?? []).some((r) => !Number.isFinite(r?.odds));
+    record.missing_jockey = missingRunners || (runners ?? []).some((r) => !r?.jockey);
+    record.missing_trainer = missingRunners || (runners ?? []).some((r) => !r?.trainer);
+    record.missing_consensus = (record.consensus?.length ?? 0) === 0;
   }
 
   // ---- Push items ----

@@ -22,9 +22,15 @@ The default dataset is one item per race:
 | `distance` | number \| null | Distance in metres |
 | `going` | string | Ground condition. Empty when the source does not publish it (PMU does not). |
 | `race_time` | string | Start time, ISO 8601 UTC |
-| `runners` | array | `{ number, name, age, sex, weight, jockey, trainer, form, odds }` |
+| `runners` | array \| null | `{ number, name, age, sex, weight, jockey, trainer, form, breed, odds }`. `null` when the runner list is not public (Morocco after 2026-10-02). |
+| `breed` | string | Runner breed when published (Morocco SOREC programme). Empty when not public. |
+| `missing_runners` | boolean | `true` when `runners` is `null` or empty |
+| `missing_odds` | boolean | `true` when odds are missing for at least one runner |
+| `missing_jockey` | boolean | `true` when jockey is missing for at least one runner |
+| `missing_trainer` | boolean | `true` when trainer is missing for at least one runner |
+| `missing_consensus` | boolean | `true` when no public press source named a runner |
 | `arrival` | array | `{ place, number, name }` in finishing order, when published |
-| `payouts` | array | `{ bet_type, label, dividend, dividend_per_euro, stake_base, dividend_unit }` in EUR, when published |
+| `payouts` | array | `{ bet_type, label, dividend, dividend_per_euro, stake_base, dividend_unit, dividend_per_1_dh, combination }`. Moroccan CasaCourses payouts are in Dhs and normalised to per 1 DH (`dividend_per_1_dh`). |
 | `consensus` | array | `{ horse, number, source_count, sources[] }` for each runner named by at least one public press feed |
 | `sources` | array | `{ name, url }` for every public source used for this race |
 | `fetched_at` | string | ISO 8601 UTC time of the run |
@@ -70,6 +76,18 @@ Other countries that PMU lists (Belgium, Spain, Chile, ...) are not part of this
 
 So on 2026-12-22 the Actor returned 24 French races and 0 Moroccan races, and said so in `RUN_SUMMARY`.
 When a SOREC page exposes structured data, or PMU lists a `MAR` meeting, the same code emits the item and credits that source.
+
+### Morocco data today
+
+Morocco (MA) is sourced from CasaCourses (casacourses.com) and SOREC programme pages:
+
+- **Tracks:** Casablanca-Anfa, Rabat, Marrakech, Meknès, El Jadida, Settat, Khémisset (canonical names).
+- **Race list:** CasaCourses CPC index pages (`/rapport/cpc?page=N`) and per-track terrain pages (`/terrain/{slug}`), then CPC detail pages (`/rapports-cpc/{id}`) for race, time, arrival and payouts.
+- **Payouts:** Gagnant, Placé, Jumelé Gagnant, Jumelé Placé, Trio Ordre (per 1 DH). Khemisset feature races also carry Ordre / Désordre / Bonus 4 / Bonus 3 / Nota from the CasaCourses RSS, normalised to per 1 DH (`dividend_per_1_dh`) from 12 DH and 6 DH stake bases.
+- **Runners:** only public on SOREC programme pages for **2026-09-27 to 2026-10-02** (via `/content/programme-sorec-des-courses-marocaines-reunion-du-DDMMYYYY`). For those dates, number, name, age, sex, jockey, trainer, weight and breed are published; odds are not.
+- **After 2026-10-02:** the runner list is `null` and `missing_runners` is `true`. The item still carries the race, arrival and payouts. Do not expect runners or odds for Morocco on recent dates.
+- **Null policy:** a value that is not public is `null` (or `''` for strings) plus a flag on the item: `missing_runners`, `missing_odds`, `missing_jockey`, `missing_trainer`, `missing_consensus`. The Actor never invents a runner or a result.
+- **Consensus:** Moroccan items keep `consensus` empty (`missing_consensus` true) because the public press feeds used are French.
 
 ### Consensus
 

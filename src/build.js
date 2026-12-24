@@ -70,6 +70,11 @@ export function buildRaceRecord({
   sources = [],
   fetched_at,
   language,
+  missing_runners = false,
+  missing_odds = false,
+  missing_jockey = false,
+  missing_trainer = false,
+  missing_consensus = false,
 }) {
   return {
     date,
@@ -81,23 +86,36 @@ export function buildRaceRecord({
     distance: Number.isFinite(distance) ? distance : null,
     going: going ?? '',
     race_time: race_time ?? '',
-    runners: (runners ?? []).map((r) => ({
-      number: r.number ?? null,
-      name: r.name ?? '',
-      age: Number.isFinite(r.age) ? r.age : null,
-      sex: r.sex ?? '',
-      weight: Number.isFinite(r.weight) ? r.weight : null,
-      jockey: r.jockey ?? '',
-      trainer: r.trainer ?? '',
-      form: r.form ?? '',
-      odds: Number.isFinite(r.odds) ? r.odds : null,
-    })),
+    runners:
+      runners === null
+        ? null
+        : (runners ?? []).map((r) => ({
+            number: r.number ?? null,
+            name: r.name ?? '',
+            age: Number.isFinite(r.age) ? r.age : null,
+            sex: r.sex ?? '',
+            weight: Number.isFinite(r.weight) ? r.weight : null,
+            jockey: r.jockey ?? '',
+            trainer: r.trainer ?? '',
+            form: r.form ?? '',
+            breed: r.breed ?? '',
+            odds: Number.isFinite(r.odds) ? r.odds : null,
+          })),
     arrival: arrival ?? [],
     payouts: payouts ?? [],
     consensus: consensus ?? [],
     sources: dedupeSources(sources),
     fetched_at: fetched_at ?? '',
+    missing_runners,
+    missing_odds,
+    missing_jockey,
+    missing_trainer,
     language: language ?? makeLanguage(),
+    missing_runners,
+    missing_odds,
+    missing_jockey,
+    missing_trainer,
+    missing_consensus,
   };
 }
 
