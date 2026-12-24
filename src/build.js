@@ -75,6 +75,10 @@ export function buildRaceRecord({
   missing_jockey = false,
   missing_trainer = false,
   missing_consensus = false,
+  missing_final_odds = false,
+  missing_dividends = false,
+  missing_prices = false,
+  dividends = null,
 }) {
   return {
     date,
@@ -100,9 +104,12 @@ export function buildRaceRecord({
             form: r.form ?? '',
             breed: r.breed ?? '',
             odds: Number.isFinite(r.odds) ? r.odds : null,
+            final_odds: r.final_odds ?? { win: null, place: null },
+            prices: r.prices ?? { win: null, place: null },
           })),
     arrival: arrival ?? [],
     payouts: payouts ?? [],
+    dividends: dividends ?? payouts ?? [],
     consensus: consensus ?? [],
     sources: dedupeSources(sources),
     fetched_at: fetched_at ?? '',
@@ -111,6 +118,9 @@ export function buildRaceRecord({
     missing_jockey,
     missing_trainer,
     missing_consensus,
+    missing_final_odds,
+    missing_dividends,
+    missing_prices,
     language: language ?? makeLanguage(),
   };
 }
@@ -122,6 +132,7 @@ export function buildPmuRaceRecord({
   race,
   runners = [],
   payouts = [],
+  dividends = null,
   extraSources = [],
   fetchedAt = '',
 }) {
@@ -143,6 +154,7 @@ export function buildPmuRaceRecord({
     runners,
     arrival,
     payouts,
+    dividends: dividends ?? payouts,
     sources: [...programmes, ...(extraSources ?? [])],
     fetched_at: fetchedAt,
     language: makeLanguage({

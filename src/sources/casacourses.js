@@ -60,6 +60,46 @@ export function parseFrDate(value) {
 }
 
 /** Parse a money string like "1 104 Dhs" or "39,60 dhs" into a number (Dhs). */
+/** Parse CPC page per-runner prices (win + place). */
+export function parseCasacoursesCpcPrices(html) {
+  const text = String(html ?? '');
+  const winByRunner = new Map();
+  const placeByRunner = new Map();
+  // win
+  const winBlock = text.match(/Gagnant pour 1DH<\/h3>([\s\S]*?)(?=Placé pour 1 DH|Jumelé|Écurie|Remboursé|Note:|$)/i);
+  if (winBlock) {
+    const m = winBlock[1].match(/field-gagnant[^>]*>[\s\S]*?field-item even">\s*(\d+)\s*<\/div>[\s\S]*?<div class="montant">\s*([\d\s,\.]+?)\s*dhs<\/div>/i);
+    if (m) {
+      const num = Number(m[1]);
+      const price = parseMoney(m[2] + ' dhs');
+      if (Number.isFinite(num) && price !== null) winByRunner.set(num, price);
+    }
+  }
+  // place
+  const placeBlock = text.match(/Placé pour 1 DH<\/h3>([\s\S]*?)(?=Jumelé|Écurie|Remboursé|Note:|$)/i);
+  if (placeBlock) {
+    for (const m of placeBlock[1].matchAll(/field-place[^>]*>[\s\S]*?field-item even">\s*(\d+)\s*<\/div>[\s\S]*?<div class="montant">\s*([\d\s,\.]+?)\s*dhs<\/div>/gi)) {
+      const num = Number(m[1]);
+      const price = parseMoney(m[2] + ' dhs');
+      if (Number.isFinite(num) && price !== null) placeByRunner.set(num, price);
+    }
+  }
+  const runners = new Set([...winByRunner.keys(), ...placeByRunner.keys()]);
+  const out = [];
+  for (const num of runners) {
+    out.push({
+      runner_number: num,
+      number: num,
+      win_price: winByRunner.has(num) ? winByRunner.get(num) : null,
+      place_price: placeByRunner.has(num) ? placeByRunner.get(num) : null,
+      win: winByRunner.has(num) ? winByRunner.get(num) : null,
+      place: placeByRunner.has(num) ? placeByRunner.get(num) : null,
+    });
+  }
+  return out;
+}
+export const parseCpcPrices = parseCasacoursesCpcPrices;
+
 export function parseMoney(value) {
   const s = String(value ?? '').replace(/\s+/g, ' ').trim();
   const m = s.match(/([\d\s]+)(?:[,\.](\d+))?\s*(?:dhs|dh|DHS)?/i);

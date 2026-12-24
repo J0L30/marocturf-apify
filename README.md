@@ -125,6 +125,20 @@ npm start             # writes items to storage/datasets/default
 
 Files: `actor.json`, `input_schema.json`, `dataset_schema.json`, `Dockerfile` (base image `apify/actor-node:20`), `src/`, `fixtures/`, `tests/`, `scripts/live-smoke.mjs`.
 
+## Example items
+
+France (FR) item includes `runners[].final_odds` (win, place when single value) and `dividends`:
+
+```json
+{"date":"2026-12-21","country":"FR","venue":"DEAUVILLE","race_number":1,"race_name":"PRIX DU MONT SAINT-MICHEL","discipline":"plat","distance":2500,"runners":[{"number":3,"name":"QUIET KING","odds":4.2,"final_odds":{"win":4.2,"place":1.9},"prices":{"win":null,"place":null}}],"dividends":[{"bet_type":"SIMPLE_GAGNANT","dividend":4.2,"stake_base":2}],"missing_final_odds":false,"missing_dividends":false,"missing_prices":true}
+```
+
+Morocco (MA) item includes `runners[].prices` (win, place per 1 DH):
+
+```json
+{"date":"2026-12-23","country":"MA","venue":"Khémisset","race_number":3,"race_name":"","discipline":"","runners":null,"prices":null,"missing_prices":false,"missing_final_odds":true,"missing_dividends":false}
+```
+
 ## Legal note
 
 - All data comes from free, public pages and endpoints. The Actor performs no login and bypasses no paywall.

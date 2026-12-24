@@ -32,6 +32,15 @@
         "consensus": true
       }
     },
+    "days": {
+      "title": "Days",
+      "type": "integer",
+      "description": "Number of recent days to include (1-7). Newest first. Defaults to 1.",
+      "editor": "number",
+      "minimum": 1,
+      "maximum": 7,
+      "default": 1
+    },
     "maxRaces": {
       "title": "Maximum number of races",
       "type": "integer",

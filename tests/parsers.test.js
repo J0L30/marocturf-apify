@@ -18,11 +18,13 @@ import {
   parsePmuParticipants,
   parsePmuProgramme,
   parsePmuRapports,
+  parsePmuFinalOdds,
   pmuParticipantsUrl,
   pmuProgrammeUrl,
   pmuRapportsUrl,
 } from '../src/sources/pmu.js';
 import { parseSorecHtml, parseTimeCell } from '../src/sources/sorec.js';
+import { parseCasacoursesCpcPrices } from '../src/sources/casacourses.js';
 import { parseEquidiaState, equidiaUrl } from '../src/sources/equidia.js';
 import { parseLetrotJsonLd } from '../src/sources/letrot.js';
 import { buildConsensus, parseRssItems } from '../src/sources/consensus.js';
@@ -146,7 +148,7 @@ test('build PMU race record end to end from fixtures', () => {
   assert.equal(record.distance, 2500);
   assert.equal(record.going, '');
   assert.equal(record.runners.length, 14);
-  assert.deepEqual(Object.keys(record.runners[0]), ['number', 'name', 'age', 'sex', 'weight', 'jockey', 'trainer', 'form', 'breed', 'odds']);
+  assert.deepEqual(Object.keys(record.runners[0]), ['number', 'name', 'age', 'sex', 'weight', 'jockey', 'trainer', 'form', 'breed', 'odds', 'final_odds', 'prices']);
   assert.deepEqual(record.arrival[0], { place: 1, number: 3, name: 'QUIET KING' });
   assert.equal(record.arrival.length, 14);
   assert.ok(record.payouts.length > 0);
@@ -284,4 +286,20 @@ test('dedupeSources removes duplicates', () => {
     { name: 'A', url: 'https://a.example' },
     { name: 'B', url: 'https://b.example' },
   ]);
+});
+
+test('PMU final odds fixture: win and single-value place odds', () => {
+  const odds = parsePmuFinalOdds(JSON.parse(fixture('pmu-rapports-2026-12-21-R1C1.json')));
+  const winner = odds.find((o) => o.runner_number === 3);
+  assert.equal(winner.win, 4.2);
+  assert.equal(winner.place, 1.9);
+  assert.ok(odds.some((o) => o.runner_number === 8 && o.place === 4.4));
+});
+
+test('CPC prices fixture: per-runner win and place prices', () => {
+  const prices = parseCasacoursesCpcPrices(fixture('cpc-prices-sample.html'));
+  const winner = prices.find((p) => p.runner_number === 1);
+  assert.equal(winner.win_price, 1.6);
+  assert.equal(winner.place_price, 1.1);
+  assert.ok(prices.some((p) => p.runner_number === 8 && p.place_price === 1.1));
 });
