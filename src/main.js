@@ -293,12 +293,16 @@ try {
 
         // merge final odds into runners
         const finalOddsMap = new Map(finalOddsList.map((o) => [o.runner_number, o]));
-        runners = (runners ?? []).map((r) => ({
-          ...r,
-          final_odds: finalOddsMap.has(r.number)
-            ? { win: finalOddsMap.get(r.number).win, place: finalOddsMap.get(r.number).place }
-            : { win: null, place: null },
-        }));
+        runners = (runners ?? []).map((r) => {
+          const fromReport = finalOddsMap.get(r.number);
+          const reportWin = fromReport?.win ?? null;
+          const reportPlace = fromReport?.place ?? null;
+          // PMU's definitive report only names the winning runner, so for a finished
+          // race fill the rest from the last PMU odds we read for that runner.
+          const win = reportWin ?? (race.is_finished && Number.isFinite(r.odds) ? r.odds : null);
+          const place = reportPlace ?? (fromReport ? fromReport.place : null);
+          return { ...r, final_odds: { win, place } };
+        });
 
         const missingFinalOdds = !finalOddsList.length;
         const missingDividends = !dividends.length;

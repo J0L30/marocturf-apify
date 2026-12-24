@@ -3,7 +3,7 @@
   "name": "marocturf-racing-data",
   "title": "MarocTurf: Morocco SOREC & PMU Horse Racing Data (Programme, Runners, Results, Consensus)",
   "description": "Morocco SOREC and France PMU horse racing data. One dataset item per race: runners, results, payouts, press consensus and credited public sources. Pay per event: 1 event per race item.",
-  "version": "0.1.5",
+  "version": "0.1.7",
   "buildTag": "latest",
   "meta": {
     "templateId": "project-empty"
