@@ -191,6 +191,10 @@ export function parseCasacoursesRss(xml) {
         stake_base: sb,
         dividend_unit: 'Dhs',
         dividend_per_1_dh: sb ? dividend / sb : dividend,
+        source: 'CasaCourses RSS (casacourses.com)',
+        source_url: CASACOURSES_RSS_URL,
+        raw_value: valueText,
+        confidence: 1,
       });
     }
     // Nota text: if present as text, add a payout? The user wants Nota. If no money, add nota as label with dividend null? We'll add a payout entry with dividend null only if nota text present and not already added.
@@ -208,6 +212,10 @@ export function parseCasacoursesRss(xml) {
             dividend_unit: 'Dhs',
             dividend_per_1_dh: null,
             note: txt,
+            source: 'CasaCourses RSS (casacourses.com)',
+            source_url: CASACOURSES_RSS_URL,
+            raw_value: txt,
+            confidence: 0.5,
           });
         }
       }
@@ -393,6 +401,10 @@ export function parseCpcDetail(html, url) {
         dividend_unit: 'Dhs',
         dividend_per_1_dh: div,
         combination: String(num),
+        source: CASACOURSES_SOURCE_NAME,
+        source_url: url,
+        raw_value: `${gagnantMatch[2].replace(/\s+/g, ' ').trim()} dhs`,
+        confidence: 1,
       });
     }
   }
@@ -413,6 +425,10 @@ export function parseCpcDetail(html, url) {
         dividend_unit: 'Dhs',
         dividend_per_1_dh: div,
         combination: mm2[1],
+        source: CASACOURSES_SOURCE_NAME,
+        source_url: url,
+        raw_value: `${String(mm2[2]).replace(/\s+/g, ' ').trim()} dhs`,
+        confidence: 1,
       });
     }
   }
@@ -433,6 +449,10 @@ export function parseCpcDetail(html, url) {
         dividend_unit: 'Dhs',
         dividend_per_1_dh: div,
         combination: mm2[1],
+        source: CASACOURSES_SOURCE_NAME,
+        source_url: url,
+        raw_value: `${String(mm2[2]).replace(/\s+/g, ' ').trim()} dhs`,
+        confidence: 1,
       });
     }
   }
@@ -453,6 +473,10 @@ export function parseCpcDetail(html, url) {
         dividend_unit: 'Dhs',
         dividend_per_1_dh: div,
         combination: mm2[1],
+        source: CASACOURSES_SOURCE_NAME,
+        source_url: url,
+        raw_value: `${String(mm2[2]).replace(/\s+/g, ' ').trim()} dhs`,
+        confidence: 1,
       });
     }
   }
@@ -474,6 +498,10 @@ export function parseCpcDetail(html, url) {
           dividend_unit: 'Dhs',
           dividend_per_1_dh: div,
           combination: trioMatch[1],
+          source: CASACOURSES_SOURCE_NAME,
+          source_url: url,
+          raw_value: `${String(trioMatch[2]).replace(/\s+/g, ' ').trim()} dhs`,
+          confidence: 1,
         });
       }
     }

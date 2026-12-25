@@ -18,7 +18,6 @@ import {
 } from './sources/pmu.js';
 import {
   CASACOURSES_RSS_URL,
-  CASACOURSES_SOURCE_NAME,
   collectCpcEntries,
   cpcIndexUrl,
   hasSorecProgramme,
@@ -30,13 +29,8 @@ import {
 } from './sources/casacourses.js';
 import { EQUIDIA_SOURCE_NAME, equidiaUrl, parseEquidiaState } from './sources/equidia.js';
 import { LETROT_LISTING_URL, LETROT_SOURCE_NAME, parseLetrotJsonLd } from './sources/letrot.js';
-import { PRESS_FEEDS, buildConsensus, parseRssItems } from './sources/consensus.js';
-import {
-  buildPmuRaceRecord,
-  buildRaceRecord,
-  dedupeSources,
-  makeLanguage,
-} from './build.js';
+import { PRESS_FEEDS, buildConsensus, buildPressArticles, parseRssItems } from './sources/consensus.js';
+import { buildMoroccoRaceRecord, buildPmuRaceRecord, dedupeSources } from './build.js';
 
 function errorMessage(err) {
   return String(err?.message ?? err);
@@ -276,7 +270,7 @@ try {
           const rUrl = pmuRapportsUrl(runDate, reunion.reunion_number, race.race_number);
           try {
             const rj = await fetchJson(rUrl);
-            payouts = parsePmuRapports(rj);
+            payouts = parsePmuRapports(rj, { sourceUrl: rUrl });
             dividends = payouts;
             finalOddsList = parsePmuFinalOdds(rj);
             if (payouts.length) extraSources.push({ name: PMU_SOURCE_NAME, url: rUrl });
@@ -338,54 +332,13 @@ try {
       if (casaSeen.has(key)) continue;
       casaSeen.add(key);
       const isProgramme = hasSorecProgramme(race.date || runDate) && (race.runners !== null);
-      const runners = race.runners === undefined ? null : race.runners;
-      const finalRunners = isProgramme ? (runners ?? []) : (runners === null ? null : (runners.length ? runners : null));
-      const missingRunnersFlag = finalRunners === null || (Array.isArray(finalRunners) && finalRunners.length === 0);
-      // prices per runner
-      const priceByRunner = race.pricesByRunner || new Map();
-      const runnersWithPrices = (finalRunners ?? []).map((r) => {
-        const p = priceByRunner.get(r.number);
-        return {
-          ...r,
-          prices: p ? { win: p.win_price ?? null, place: p.place_price ?? null } : { win: null, place: null },
-        };
-      });
-      const finalRunners2 = finalRunners === null ? null : runnersWithPrices;
-      const pricesMissing = !priceByRunner.size;
-      const dividendsMissing = !(race.payouts && race.payouts.length);
-
       records.push(
-        buildRaceRecord({
-          date: race.date || runDate,
-          country: 'MA',
-          venue,
-          race_number: race.race_number ?? null,
-          race_name: race.race_name ?? '',
-          discipline: race.discipline ?? '',
-          distance: race.distance ?? null,
-          going: race.going ?? '',
-          race_time: race.race_time ?? '',
-          runners: finalRunners2,
-          arrival: race.arrival ?? [],
-          payouts: race.payouts ?? [],
-          dividends: race.payouts ?? [],
-          sources: [
-            { name: CASACOURSES_SOURCE_NAME, url: race.source_url },
-            ...(race._rss ? [{ name: 'CasaCourses RSS (casacourses.com)', url: CASACOURSES_RSS_URL }] : []),
-          ],
-          fetched_at: fetchedAt,
-          language: makeLanguage({
-            frRaceName: race.race_name ?? '',
-            frVenue: venue,
-          }),
-          missing_runners: missingRunnersFlag,
-          missing_odds: true,
-          missing_jockey: finalRunners2 === null || (finalRunners2 ?? []).some((r) => !r?.jockey),
-          missing_trainer: finalRunners2 === null || (finalRunners2 ?? []).some((r) => !r?.trainer),
-          missing_consensus: true,
-          missing_final_odds: true,
-          missing_dividends: dividendsMissing,
-          missing_prices: pricesMissing,
+        buildMoroccoRaceRecord({
+          race,
+          runDate,
+          fetchedAt,
+          isProgramme,
+          rssUrl: CASACOURSES_RSS_URL,
         }),
       );
     }
@@ -399,6 +352,7 @@ try {
       for (const feed of feedItems) {
         if (named.has(feed.source)) record.sources.push({ name: feed.source, url: feed.site });
       }
+      record.press_articles = buildPressArticles(record.consensus);
       record.sources = dedupeSources(record.sources);
     }
   }

@@ -1,4 +1,5 @@
 import { PMU_SOURCE_NAME, pmuProgrammeUrl } from './sources/pmu.js';
+import { CASACOURSES_SOURCE_NAME, CASACOURSES_RSS_URL } from './sources/casacourses.js';
 
 /** Language fields for race name and venue. Empty string = not published by the source. */
 export function makeLanguage({
@@ -79,6 +80,10 @@ export function buildRaceRecord({
   missing_dividends = false,
   missing_prices = false,
   dividends = null,
+  source = '',
+  source_url = '',
+  confidence = null,
+  press_articles = [],
 }) {
   return {
     date,
@@ -111,7 +116,11 @@ export function buildRaceRecord({
     payouts: payouts ?? [],
     dividends: dividends ?? payouts ?? [],
     consensus: consensus ?? [],
+    press_articles: press_articles ?? [],
     sources: dedupeSources(sources),
+    source: source ?? '',
+    source_url: source_url ?? '',
+    confidence: Number.isFinite(confidence) ? confidence : null,
     fetched_at: fetched_at ?? '',
     missing_runners,
     missing_odds,
@@ -161,5 +170,91 @@ export function buildPmuRaceRecord({
       frRaceName: race.race_name,
       frVenue: reunion.venue_long || reunion.venue,
     }),
+    source: PMU_SOURCE_NAME,
+    source_url: pmuProgrammeUrl(date),
+    confidence: 1,
+  });
+}
+
+/**
+ * Build a dataset item for one Moroccan race from a parsed CasaCourses race.
+ * When the runner list is not public, runners stays null and missing_runners
+ * is true. The Actor never invents a runner, an arrival name or a dividend.
+ * Every dividend keeps its source, raw_value and confidence score.
+ */
+export function buildMoroccoRaceRecord({
+  race = {},
+  runDate = '',
+  fetchedAt = '',
+  isProgramme = false,
+  rssUrl = CASACOURSES_RSS_URL,
+} = {}) {
+  const venue = race.venue ?? '';
+  const runners = race.runners === undefined ? null : race.runners;
+  const finalRunners = isProgramme
+    ? (runners ?? [])
+    : runners === null
+      ? null
+      : runners.length
+        ? runners
+        : null;
+  const missingRunnersFlag =
+    finalRunners === null || (Array.isArray(finalRunners) && finalRunners.length === 0);
+  const priceByRunner = race.pricesByRunner instanceof Map ? race.pricesByRunner : new Map();
+  const runnersWithPrices = (finalRunners ?? []).map((r) => {
+    const p = priceByRunner.get(r.number);
+    return {
+      ...r,
+      prices: p ? { win: p.win_price ?? null, place: p.place_price ?? null } : { win: null, place: null },
+    };
+  });
+  const finalRunners2 = finalRunners === null ? null : runnersWithPrices;
+  const payouts = (race.payouts ?? []).map((p) => ({
+    ...p,
+    source: p.source ?? CASACOURSES_SOURCE_NAME,
+    source_url: p.source_url ?? race.source_url ?? '',
+    raw_value:
+      p.raw_value !== undefined
+        ? p.raw_value
+        : Number.isFinite(p.dividend)
+          ? p.dividend
+          : null,
+    confidence: Number.isFinite(p.confidence) ? p.confidence : 1,
+  }));
+  const mainSource = { name: CASACOURSES_SOURCE_NAME, url: race.source_url ?? '' };
+  return buildRaceRecord({
+    date: race.date || runDate,
+    country: 'MA',
+    venue,
+    race_number: race.race_number ?? null,
+    race_name: race.race_name ?? '',
+    discipline: race.discipline ?? '',
+    distance: race.distance ?? null,
+    going: race.going ?? '',
+    race_time: race.race_time ?? '',
+    runners: finalRunners2,
+    arrival: race.arrival ?? [],
+    payouts,
+    dividends: payouts,
+    sources: [
+      mainSource,
+      ...(race._rss ? [{ name: 'CasaCourses RSS (casacourses.com)', url: rssUrl }] : []),
+    ],
+    fetched_at: fetchedAt,
+    language: makeLanguage({
+      frRaceName: race.race_name ?? '',
+      frVenue: venue,
+    }),
+    missing_runners: missingRunnersFlag,
+    missing_odds: true,
+    missing_jockey: finalRunners2 === null || (finalRunners2 ?? []).some((r) => !r?.jockey),
+    missing_trainer: finalRunners2 === null || (finalRunners2 ?? []).some((r) => !r?.trainer),
+    missing_consensus: true,
+    missing_final_odds: true,
+    missing_dividends: payouts.length === 0,
+    missing_prices: !priceByRunner.size,
+    source: mainSource.name,
+    source_url: mainSource.url,
+    confidence: payouts.length ? 0.8 : 0.4,
   });
 }

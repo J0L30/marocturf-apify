@@ -27,7 +27,7 @@ import { parseSorecHtml, parseTimeCell } from '../src/sources/sorec.js';
 import { parseCasacoursesCpcPrices } from '../src/sources/casacourses.js';
 import { parseEquidiaState, equidiaUrl } from '../src/sources/equidia.js';
 import { parseLetrotJsonLd } from '../src/sources/letrot.js';
-import { buildConsensus, parseRssItems } from '../src/sources/consensus.js';
+import { PRESS_FEEDS, buildConsensus, buildPressArticles, parseRssItems } from '../src/sources/consensus.js';
 import { buildPmuRaceRecord, buildRaceRecord, dedupeSources } from '../src/build.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -108,7 +108,10 @@ test('PMU participants fixture: runners, odds, non-starters dropped', () => {
 });
 
 test('PMU rapports fixture: payouts in EUR, no zeros, no duplicates', () => {
-  const payouts = parsePmuRapports(JSON.parse(fixture('pmu-rapports-2026-12-21-R1C1.json')));
+  const rapportUrl = pmuRapportsUrl('2026-12-21', 1, 1);
+  const payouts = parsePmuRapports(JSON.parse(fixture('pmu-rapports-2026-12-21-R1C1.json')), {
+    sourceUrl: rapportUrl,
+  });
   assert.ok(payouts.length > 5);
   const winner = payouts.find((p) => p.bet_type === 'SIMPLE_GAGNANT' && p.label === 'Simple Gagnant');
   assert.deepEqual(winner, {
@@ -118,6 +121,10 @@ test('PMU rapports fixture: payouts in EUR, no zeros, no duplicates', () => {
     dividend_per_euro: 4.2,
     stake_base: 2,
     dividend_unit: 'PourUnEuro',
+    source: 'PMU (online.turfinfo.api.pmu.fr)',
+    source_url: rapportUrl,
+    raw_value: 420,
+    confidence: 1,
   });
   assert.equal(payouts.every((p) => p.dividend > 0), true);
   const keys = payouts.map((p) => `${p.bet_type}|${p.label}|${p.dividend}`);
@@ -129,7 +136,9 @@ test('build PMU race record end to end from fixtures', () => {
   const reunion = parsePmuProgramme(JSON.parse(fixture('pmu-programme-2026-12-21.json')))[0];
   const race = reunion.races[0];
   const runners = parsePmuParticipants(JSON.parse(fixture('pmu-participants-2026-12-21-R1C1.json')));
-  const payouts = parsePmuRapports(JSON.parse(fixture('pmu-rapports-2026-12-21-R1C1.json')));
+  const payouts = parsePmuRapports(JSON.parse(fixture('pmu-rapports-2026-12-21-R1C1.json')), {
+    sourceUrl: pmuRapportsUrl(date, 1, 1),
+  });
   const record = buildPmuRaceRecord({
     date,
     reunion,
@@ -153,6 +162,14 @@ test('build PMU race record end to end from fixtures', () => {
   assert.equal(record.arrival.length, 14);
   assert.ok(record.payouts.length > 0);
   assert.deepEqual(record.consensus, []);
+  assert.deepEqual(record.press_articles, []);
+  assert.equal(record.source, 'PMU (online.turfinfo.api.pmu.fr)');
+  assert.equal(record.source_url, 'https://online.turfinfo.api.pmu.fr/rest/client/61/programme/21122026');
+  assert.equal(record.confidence, 1);
+  assert.equal(record.dividends[0].source, 'PMU (online.turfinfo.api.pmu.fr)');
+  assert.equal(record.dividends[0].source_url, pmuRapportsUrl(date, 1, 1));
+  assert.equal(record.dividends[0].raw_value, 420);
+  assert.equal(record.dividends[0].confidence, 1);
   assert.equal(record.sources[0].name, 'PMU (online.turfinfo.api.pmu.fr)');
   assert.equal(record.sources[0].url, 'https://online.turfinfo.api.pmu.fr/rest/client/61/programme/21122026');
   assert.equal(record.sources.some((s) => s.name === 'Le Trot (letrot.com)'), true);
@@ -262,17 +279,43 @@ test('RSS fixture parses items and counts distinct press sources per horse', () 
     { source: 'Zone-Turf', items },
     {
       source: 'Turfoo',
-      items: [{ title: 'Quinté : KLIFF BERE et Hercule de Léau sont en vue', description: '' }],
+      items: [
+        {
+          title: 'Quinté : KLIFF BERE et Hercule de Léau sont en vue',
+          description: '',
+          link: 'https://www.turfoo.fr/example',
+        },
+      ],
     },
     { source: 'Empty Feed', items: [] },
   ];
   const consensus = buildConsensus(runners, feeds);
+  const turfooLink = {
+    source: 'Turfoo',
+    url: 'https://www.turfoo.fr/example',
+    title: 'Quinté : KLIFF BERE et Hercule de Léau sont en vue',
+  };
+  const zoneTurfLink = {
+    source: 'Zone-Turf',
+    url: 'https://www.zone-turf.fr/actualite/plat/favori-du-tierce-du-jour-tamyz-114-131202.html',
+    title: 'Favori du Tiercé du jour : Tamyz (114)',
+  };
   assert.deepEqual(consensus, [
-    { horse: 'KLIFF BERE', number: 1, source_count: 1, sources: ['Turfoo'] },
-    { horse: 'HERCULE DE LEAU', number: 12, source_count: 1, sources: ['Turfoo'] },
-    { horse: 'TAMYZ', number: 14, source_count: 1, sources: ['Zone-Turf'] },
+    { horse: 'KLIFF BERE', number: 1, source_count: 1, sources: ['Turfoo'], links: [turfooLink] },
+    { horse: 'HERCULE DE LEAU', number: 12, source_count: 1, sources: ['Turfoo'], links: [turfooLink] },
+    { horse: 'TAMYZ', number: 14, source_count: 1, sources: ['Zone-Turf'], links: [zoneTurfLink] },
   ]);
+  assert.deepEqual(buildPressArticles(consensus), [turfooLink, zoneTurfLink]);
   assert.equal(buildConsensus([{ number: 1, name: 'LE' }], feeds).length, 0);
+});
+
+test('press feeds use public RSS URLs and credit the new feeds', () => {
+  const byName = Object.fromEntries(PRESS_FEEDS.map((f) => [f.name, f.url]));
+  assert.equal(byName['Zone-Turf'], 'https://www.zone-turf.fr/rss/');
+  assert.equal(byName['SOREC'], 'https://www.sorec.ma/feed/');
+  assert.equal(byName['Jour de Galop'], 'https://www.jourdegalop.com/feed/');
+  assert.equal(byName['Turfoo'], 'https://www.turfoo.fr/fluxrss/actualites/');
+  assert.equal(byName['Turfomania'], 'https://turfomania.fr/actualites/rss.php');
 });
 
 test('dedupeSources removes duplicates', () => {

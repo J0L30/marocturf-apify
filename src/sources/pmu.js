@@ -141,7 +141,7 @@ export function parsePmuParticipants(json) {
  * Parse PMU definitive payouts. Values are published in centi-euros (420 -> 4.20 EUR).
  * Zero dividends and duplicate lines are dropped.
  */
-export function parsePmuRapports(json) {
+export function parsePmuRapports(json, { sourceName = PMU_SOURCE_NAME, sourceUrl = '' } = {}) {
   if (!Array.isArray(json)) return [];
   const out = [];
   const seen = new Set();
@@ -162,6 +162,10 @@ export function parsePmuRapports(json) {
         dividend_per_euro: Number.isFinite(line?.dividendePourUnEuro) ? line.dividendePourUnEuro / 100 : null,
         stake_base: stakeBase,
         dividend_unit: unit,
+        source: sourceName,
+        source_url: sourceUrl,
+        raw_value: line.dividende,
+        confidence: 1,
       });
     }
   }
