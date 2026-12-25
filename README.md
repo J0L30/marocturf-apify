@@ -30,9 +30,14 @@ The default dataset is one item per race:
 | `missing_trainer` | boolean | `true` when trainer is missing for at least one runner |
 | `missing_consensus` | boolean | `true` when no public press source named a runner |
 | `arrival` | array | `{ place, number, name }` in finishing order, when published |
-| `payouts` | array | `{ bet_type, label, dividend, dividend_per_euro, stake_base, dividend_unit, dividend_per_1_dh, combination }`. Moroccan CasaCourses payouts are in Dhs and normalised to per 1 DH (`dividend_per_1_dh`). |
-| `consensus` | array | `{ horse, number, source_count, sources[] }` for each runner named by at least one public press feed |
+| `payouts` | array | `{ bet_type, label, dividend, dividend_per_euro, stake_base, dividend_unit, dividend_per_1_dh, combination, source, source_url, raw_value, confidence }`. Moroccan CasaCourses payouts are in Dhs and normalised to per 1 DH (`dividend_per_1_dh`). `raw_value` is the value as printed by the source. `confidence` is a data score from 0 to 1, not a prediction. |
+| `dividends` | array | Same lines as `payouts` when final dividends are published. |
+| `consensus` | array | `{ horse, number, source_count, sources[], links[] }` for each runner named by at least one public press feed. `links` holds `{ source, url, title }` of the public RSS items that named the horse. |
+| `press_articles` | array | `{ source, url, title }` of the public RSS items that named at least one runner. No article text is stored. |
 | `sources` | array | `{ name, url }` for every public source used for this race |
+| `source` | string | Main public source name for this race |
+| `source_url` | string | Main public source URL for this race |
+| `confidence` | number | Data confidence score from 0 to 1 (Morocco: 0.8 when dividends are present, 0.4 when not; France: 1). It is not a prediction. |
 | `fetched_at` | string | ISO 8601 UTC time of the run |
 | `language` | object | `{ fr, en, ar }`, each with `{ race_name, venue }`. Empty string = the source did not publish that language. |
 
@@ -65,7 +70,7 @@ Other countries that PMU lists (Belgium, Spain, Chile, ...) are not part of this
 | Equidia `https://www.equidia.fr/courses/YYYY-MM-DD/Rn/Cn` | Runner fallback | Only parsed (from the page's JSON state) when PMU gives no runners for a race |
 | Le Trot `https://www.letrot.com/courses/aujourd-hui` | French trot meetings | JSON-LD events; adds a Le Trot source link to matching French trot races |
 | SOREC `https://www.sorec.ma/courses-hippiques/`, `/programme/`, `/resultats/`, `https://www.e-sorec.ma/` | Morocco | The Actor reads only clear structured data (schema.org Event JSON-LD or tables with a racecourse and race column). Editorial pages give nothing. |
-| Press RSS: Zone-Turf, SOREC, Le Parisien (équitation), Turfoo, Turfomania | Consensus | Counts only. The Actor stores horse name, count and source names. It stores no article text and no image. |
+| Press RSS: Zone-Turf, SOREC, Jour de Galop, Le Parisien (équitation), Turfoo, Turfomania | Consensus | Counts only. The Actor stores horse name, count, source names and the public RSS link, source and title. It stores no article text and no image. Feed URLs: `zone-turf.fr/rss/`, `sorec.ma/feed/`, `jourdegalop.com/feed/`, `leparisien.fr/sports/equitation/rss.xml`, `turfoo.fr/fluxrss/actualites/`, `turfomania.fr/actualites/rss.php`. |
 
 ### Morocco, as tested on 2026-12-22
 
@@ -85,7 +90,8 @@ Morocco (MA) is sourced from CasaCourses (casacourses.com) and SOREC programme p
 - **Race list:** CasaCourses CPC index pages (`/rapport/cpc?page=N`) and per-track terrain pages (`/terrain/{slug}`), then CPC detail pages (`/rapports-cpc/{id}`) for race, time, arrival and payouts.
 - **Payouts:** Gagnant, Placé, Jumelé Gagnant, Jumelé Placé, Trio Ordre (per 1 DH). Khemisset feature races also carry Ordre / Désordre / Bonus 4 / Bonus 3 / Nota from the CasaCourses RSS, normalised to per 1 DH (`dividend_per_1_dh`) from 12 DH and 6 DH stake bases.
 - **Runners:** only public on SOREC programme pages for **2026-09-27 to 2026-10-02** (via `/content/programme-sorec-des-courses-marocaines-reunion-du-DDMMYYYY`). For those dates, number, name, age, sex, jockey, trainer, weight and breed are published; odds are not.
-- **After 2026-10-02:** the runner list is `null` and `missing_runners` is `true`. The item still carries the race, arrival and payouts. Do not expect runners or odds for Morocco on recent dates.
+- **After 2026-10-02:** the runner list is `null` and `missing_runners` is `true`. The item still carries the race, arrival (numbers only) and dividends. Do not expect runners or odds for Morocco on recent dates.
+- **Source, raw value and confidence:** every Moroccan race and dividend keeps `source`, `source_url`, `raw_value` and `confidence`. A dividend parsed from a printed CasaCourses table has confidence `1`; the race has `0.8` when dividends are present and `0.4` when not. These scores describe data quality, not a result.
 - **Null policy:** a value that is not public is `null` (or `''` for strings) plus a flag on the item: `missing_runners`, `missing_odds`, `missing_jockey`, `missing_trainer`, `missing_consensus`. The Actor never invents a runner or a result.
 - **Consensus:** Moroccan items keep `consensus` empty (`missing_consensus` true) because the public press feeds used are French.
 
@@ -93,8 +99,10 @@ Morocco (MA) is sourced from CasaCourses (casacourses.com) and SOREC programme p
 
 For each runner, the Actor checks whether its name (accent and case insensitive, whole words, at least 4 characters) appears in the title or description of an item in each press RSS feed.
 `source_count` = number of distinct feeds that name the horse. `sources` = their names.
-The consensus is a count of press mentions. It is not a tip, a rating or a prediction.
-Some feeds block automated requests (Turfoo and Turfomania returned HTTP 403 on 2026-12-22). The run lists them as failed in `RUN_SUMMARY` and continues.
+`links` = the public RSS items that named the horse (`source`, `url`, `title` only).
+The same links are collected once per race in `press_articles`. No article text or image is stored.
+The consensus is a count of public press mentions. It is not a tip, a rating or a prediction.
+Feeds used: Zone-Turf, SOREC, Jour de Galop, Le Parisien (équitation), Turfoo and Turfomania. On 2026-12-25 Turfoo returned 20 items; Turfomania returned HTTP 403 from the test machine. Some feeds block automated requests. The run lists them as failed in `RUN_SUMMARY` and continues.
 
 ## Pricing
 
@@ -130,13 +138,13 @@ Files: `actor.json`, `input_schema.json`, `dataset_schema.json`, `Dockerfile` (b
 France (FR) item includes `runners[].final_odds` (win, place when single value) and `dividends`:
 
 ```json
-{"date":"2026-12-21","country":"FR","venue":"DEAUVILLE","race_number":1,"race_name":"PRIX DU MONT SAINT-MICHEL","discipline":"plat","distance":2500,"runners":[{"number":3,"name":"QUIET KING","odds":4.2,"final_odds":{"win":4.2,"place":1.9},"prices":{"win":null,"place":null}}],"dividends":[{"bet_type":"SIMPLE_GAGNANT","dividend":4.2,"stake_base":2}],"missing_final_odds":false,"missing_dividends":false,"missing_prices":true}
+{"date":"2026-12-21","country":"FR","venue":"DEAUVILLE","race_number":1,"race_name":"PRIX DU MONT SAINT-MICHEL","discipline":"plat","distance":2500,"runners":[{"number":3,"name":"QUIET KING","odds":4.2,"final_odds":{"win":4.2,"place":1.9},"prices":{"win":null,"place":null}}],"source":"PMU (online.turfinfo.api.pmu.fr)","confidence":1,"dividends":[{"bet_type":"SIMPLE_GAGNANT","dividend":4.2,"stake_base":2,"raw_value":420,"source":"PMU (online.turfinfo.api.pmu.fr)","confidence":1}],"missing_final_odds":false,"missing_dividends":false,"missing_prices":true}
 ```
 
-Morocco (MA) item includes `runners[].prices` (win, place per 1 DH):
+Morocco (MA) item has `runners: null`, `missing_runners: true`, arrival numbers only, and dividends with source, raw value and confidence:
 
 ```json
-{"date":"2026-12-23","country":"MA","venue":"Khémisset","race_number":3,"race_name":"","discipline":"","runners":null,"prices":null,"missing_prices":false,"missing_final_odds":true,"missing_dividends":false}
+{"date":"2026-12-24","country":"MA","venue":"Meknès","race_number":8,"race_name":"","discipline":"","runners":null,"source":"CasaCourses (casacourses.com)","confidence":0.8,"missing_runners":true,"missing_odds":true,"missing_jockey":true,"missing_trainer":true,"missing_final_odds":true,"missing_dividends":false,"arrival":[{"place":1,"number":7,"name":""}],"dividends":[{"bet_type":"GAGNANT","dividend":4,"dividend_per_1_dh":4,"combination":"7","source":"CasaCourses (casacourses.com)","raw_value":"4,00 dhs","confidence":1}]}
 ```
 
 ## Legal note
@@ -155,7 +163,7 @@ Morocco (MA) item includes `runners[].prices` (win, place per 1 DH):
 **MarocTurf** est un Actor Apify qui vend des données hippiques publiques pour le Maroc et la France : un élément de dataset par course (programme, partants, arrivée, rapports, consensus presse, sources).
 
 - **Entrée :** `date` (AAAA-MM-JJ, défaut aujourd'hui), `country` (`MA`, `FR`, `ALL`), `include` (`programme`, `results`, `consensus`, tous vrais par défaut), `maxRaces` (optionnel).
-- **Sortie :** `date`, `country`, `venue`, `race_number`, `race_name`, `discipline`, `distance`, `going`, `race_time`, `runners`, `arrival`, `payouts`, `consensus`, `sources`, `fetched_at`, `language` (fr / ar / en).
+- **Sortie :** `date`, `country`, `venue`, `race_number`, `race_name`, `discipline`, `distance`, `going`, `race_time`, `runners`, `arrival`, `payouts`, `dividends`, `consensus`, `press_articles`, `sources`, `source`, `source_url`, `confidence`, `fetched_at`, `language` (fr / ar / en). Chaque dividende porte `source`, `raw_value` et `confidence`.
 - **Sources :** API publique PMU, Equidia, Le Trot, pages publiques SOREC, flux RSS de presse. Aucun login, aucune API payante.
 - **Maroc :** les pages publiques SOREC ne publient pas de programme structuré (testé le 22/12/2026 : pages programme/resultats en 404, e-sorec.ma injoignable) et PMU ne liste pas de réunion `MAR` ce jour-là. L'Actor n'invente aucun partant ni résultat : un champ manquant reste vide. Dès qu'une source expose des données structurées, l'élément est produit et la source est créditée.
 - **Prix :** paiement par événement, 1 événement par course, **2 $ pour 1 000 résultats**. Le prix se règle dans la console Apify, pas dans le code.
@@ -166,7 +174,7 @@ Morocco (MA) item includes `runners[].prices` (win, place per 1 DH):
 **MarocTurf** هو Actor على منصة Apify يبيع بيانات سباقات الخيول العامة للمغرب وفرنسا: عنصر واحد في مجموعة البيانات لكل سباق (البرنامج، المشاركون، النتائج، المدفوعات، إجماع الصحافة، والمصادر).
 
 - **المدخلات:** `date` (بصيغة YYYY-MM-DD، الافتراضي اليوم)، `country` (`MA` أو `FR` أو `ALL`)، `include` (`programme` و`results` و`consensus`، كلها مفعّلة افتراضياً)، و`maxRaces` (اختياري).
-- **المخرجات:** `date`, `country`, `venue`, `race_number`, `race_name`, `discipline`, `distance`, `going`, `race_time`, `runners`, `arrival`, `payouts`, `consensus`, `sources`, `fetched_at`, `language` (فرنسية / عربية / إنجليزية).
+- **المخرجات:** `date`, `country`, `venue`, `race_number`, `race_name`, `discipline`, `distance`, `going`, `race_time`, `runners`, `arrival`, `payouts`, `dividends`, `consensus`, `press_articles`, `sources`, `source`, `source_url`, `confidence`, `fetched_at`, `language` (فرنسية / عربية / إنجليزية). كل توزيع أرباح يحمل `source` و`raw_value` و`confidence`.
 - **المصادر:** واجهة PMU العامة، Equidia، Le Trot، الصفحات العامة لـ SOREC، وخلاصات RSS الصحفية. بدون تسجيل دخول وبدون واجهات مدفوعة.
 - **المغرب:** صفحات SOREC العامة لا تنشر برنامجاً منظماً (اختبار 22/12/2026: صفحات programme و resultats غير موجودة 404، وموقع e-sorec.ma لا يستجيب)، وPMU لا يدرج أي لقاء مغربي `MAR` في ذلك اليوم. لا يخترع الـ Actor أي مشارك أو نتيجة: الحقل الناقص يبقى فارغاً. وعند توفر بيانات منظمة من أي مصدر يُنشأ العنصر ويُذكر المصدر.
 - **السعر:** الدفع لكل حدث، حدث واحد لكل سباق، **2 دولار لكل 1000 نتيجة**. يُضبط السعر في لوحة Apify وليس في الشيفرة.
