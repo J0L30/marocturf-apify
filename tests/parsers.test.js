@@ -29,6 +29,7 @@ import { parseEquidiaState, equidiaUrl } from '../src/sources/equidia.js';
 import { parseLetrotJsonLd } from '../src/sources/letrot.js';
 import { PRESS_FEEDS, buildConsensus, buildPressArticles, parseRssItems } from '../src/sources/consensus.js';
 import { buildPmuRaceRecord, buildRaceRecord, dedupeSources } from '../src/build.js';
+import { buildMoroccoApiRecord, resolveMoroccoSource } from '../src/sources/marocapi.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const fixture = (name) => fs.readFileSync(path.join(root, 'fixtures', name), 'utf8');
@@ -337,6 +338,166 @@ test('PMU final odds fixture: win and single-value place odds', () => {
   assert.equal(winner.win, 4.2);
   assert.equal(winner.place, 1.9);
   assert.ok(odds.some((o) => o.runner_number === 8 && o.place === 4.4));
+});
+
+const API_ITEM = {
+  race_date: '2026-12-24',
+  track: 'Meknès',
+  race_no: 8,
+  name: '',
+  discipline: 'plat',
+  distance: 2000,
+  source_name: 'CasaCourses (casacourses.com)',
+  source_url: 'https://casacourses.com/rapports-cpc/12419491',
+  dividends: [{ bet_type: 'GAGNANT', amount_dh: 4, base_stake_dh: 1, amount_per_1_dh: 4 }],
+  runners: [{ number: 7, name: null, finish_position: 1, odds: null }],
+  missing_runners: true,
+};
+
+const fakeJson = (body, status = 200) => ({
+  ok: status >= 200 && status < 300,
+  status,
+  json: async () => body,
+});
+
+const API_ENV = { MAROCTURF_API_URL: 'https://marocturf.fly.dev', MAROCTURF_API_KEY: 'test-key' };
+
+test('MarcoTurf API array maps to actor shape with runners null and dividend fields', () => {
+  const record = buildMoroccoApiRecord({
+    item: API_ITEM,
+    fetchedAt: '2026-12-25T03:00:00.000Z',
+    apiUrl: 'https://marocturf.fly.dev/api/v1/morocco/races?date=2026-12-24&days=1',
+  });
+  assert.equal(record.country, 'MA');
+  assert.equal(record.date, '2026-12-24');
+  assert.equal(record.venue, 'Meknès');
+  assert.equal(record.race_number, 8);
+  assert.equal(record.discipline, 'plat');
+  assert.equal(record.distance, 2000);
+  assert.equal(record.runners, null);
+  assert.equal(record.missing_runners, true);
+  assert.equal(record.missing_dividends, false);
+  assert.deepEqual(record.arrival, [{ place: 1, number: 7, name: '' }]);
+  assert.equal(record.dividends.length, 1);
+  assert.deepEqual(record.dividends[0], {
+    bet_type: 'GAGNANT',
+    label: 'Gagnant',
+    dividend: 4,
+    dividend_per_euro: null,
+    stake_base: 1,
+    dividend_unit: 'Dhs',
+    dividend_per_1_dh: 4,
+    source: 'CasaCourses (via MarcoTurf API)',
+    source_url: 'https://casacourses.com/rapports-cpc/12419491',
+    raw_value: 4,
+    confidence: 1,
+  });
+  assert.equal(record.source, 'CasaCourses (via MarcoTurf API)');
+  assert.equal(record.source_url, 'https://casacourses.com/rapports-cpc/12419491');
+  assert.equal(record.confidence, 0.8);
+  assert.equal(record.payouts.length, 1);
+});
+
+test('MarcoTurf API call sends the key header and uses date and days', async () => {
+  let seen = null;
+  const result = await resolveMoroccoSource({
+    dataSource: 'auto',
+    env: { MAROCTURF_API_URL: 'https://marocturf.fly.dev/', MAROCTURF_API_KEY: 'test-key' },
+    date: '2026-12-24',
+    days: 1,
+    fetchImpl: async (url, opts) => {
+      seen = { url, opts };
+      return fakeJson([API_ITEM]);
+    },
+  });
+  assert.equal(result.path, 'api');
+  assert.equal(result.items.length, 1);
+  assert.equal(result.apiUrl, 'https://marocturf.fly.dev/api/v1/morocco/races?date=2026-12-24&days=1');
+  assert.equal(seen.url, result.apiUrl);
+  assert.equal(seen.opts.headers['X-API-Key'], 'test-key');
+});
+
+test('auto with no API env uses scrape and does not fetch', async () => {
+  let called = false;
+  const result = await resolveMoroccoSource({
+    dataSource: 'auto',
+    env: {},
+    date: '2026-12-24',
+    fetchImpl: async () => {
+      called = true;
+      return fakeJson([]);
+    },
+  });
+  assert.equal(result.path, 'scrape');
+  assert.equal(result.items, null);
+  assert.equal(result.fallbackReason, 'env_missing');
+  assert.equal(called, false);
+});
+
+test('auto falls back to scrape on 401, 429, 5xx and non-array body', async () => {
+  for (const [status, body] of [[401, {}], [429, {}], [500, {}], [503, {}], [200, { error: 'not array' }]]) {
+    let calls = 0;
+    const result = await resolveMoroccoSource({
+      dataSource: 'auto',
+      env: API_ENV,
+      date: '2026-12-24',
+      fetchImpl: async () => {
+        calls += 1;
+        return fakeJson(body, status);
+      },
+    });
+    assert.equal(result.path, 'scrape');
+    assert.equal(result.items, null);
+    assert.equal(calls, 1);
+    assert.ok(result.fallbackReason.length > 0);
+    if (status === 401) {
+      assert.match(result.fallbackReason, /HTTP 401/);
+      assert.equal(result.fallbackReason.includes('test-key'), false);
+    }
+  }
+});
+
+test('explicit api with 401 raises a clear error and does not fall back', async () => {
+  let calls = 0;
+  await assert.rejects(
+    () =>
+      resolveMoroccoSource({
+        dataSource: 'api',
+        env: API_ENV,
+        date: '2026-12-24',
+        fetchImpl: async () => {
+          calls += 1;
+          return fakeJson({ error: 'unauthorized' }, 401);
+        },
+      }),
+    (err) =>
+      /HTTP 401/.test(err.message) &&
+      /MAROCTURF_API_KEY/.test(err.message) &&
+      !err.message.includes('test-key'),
+  );
+  assert.equal(calls, 1);
+});
+
+test('explicit api with missing env raises a clear error', async () => {
+  await assert.rejects(
+    () => resolveMoroccoSource({ dataSource: 'api', env: {}, date: '2026-12-24' }),
+    /MAROCTURF_API_URL and MAROCTURF_API_KEY/,
+  );
+});
+
+test('explicit scrape never calls the API even with env set', async () => {
+  let called = false;
+  const result = await resolveMoroccoSource({
+    dataSource: 'scrape',
+    env: API_ENV,
+    date: '2026-12-24',
+    fetchImpl: async () => {
+      called = true;
+      return fakeJson([API_ITEM]);
+    },
+  });
+  assert.equal(result.path, 'scrape');
+  assert.equal(called, false);
 });
 
 test('CPC prices fixture: per-runner win and place prices', () => {

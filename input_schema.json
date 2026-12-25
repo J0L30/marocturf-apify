@@ -21,6 +21,15 @@
       "enum": ["ALL", "MA", "FR"],
       "enumTitles": ["Morocco + France (ALL)", "Morocco (MA)", "France (FR)"]
     },
+    "data_source": {
+      "title": "Morocco data source",
+      "type": "string",
+      "description": "Where Moroccan (MA) records come from. auto: try the MarcoTurf API first when MAROCTURF_API_URL and MAROCTURF_API_KEY are set, then fall back to the CasaCourses scrape on missing env or API error (401, 429, 5xx or other). api: use only the MarcoTurf API and fail if it is not configured or errors. scrape: use only the CasaCourses/SOREC scrape (the old behaviour). France (FR) is not affected.",
+      "editor": "select",
+      "default": "auto",
+      "enum": ["auto", "api", "scrape"],
+      "enumTitles": ["Auto (API first, then scrape)", "MarcoTurf API only", "CasaCourses scrape only"]
+    },
     "include": {
       "title": "Include",
       "type": "object",

@@ -31,6 +31,7 @@ import { EQUIDIA_SOURCE_NAME, equidiaUrl, parseEquidiaState } from './sources/eq
 import { LETROT_LISTING_URL, LETROT_SOURCE_NAME, parseLetrotJsonLd } from './sources/letrot.js';
 import { PRESS_FEEDS, buildConsensus, buildPressArticles, parseRssItems } from './sources/consensus.js';
 import { buildMoroccoRaceRecord, buildPmuRaceRecord, dedupeSources } from './build.js';
+import { buildMoroccoApiRecord, resolveMoroccoSource } from './sources/marocapi.js';
 
 function errorMessage(err) {
   return String(err?.message ?? err);
@@ -50,6 +51,7 @@ const summary = {
   letrot: null,
   equidia_fallback_used: 0,
   press_feeds: [],
+  morocco: null,
   errors: [],
 };
 
@@ -90,6 +92,14 @@ try {
     input.maxRaces !== undefined && input.maxRaces !== null && input.maxRaces !== ''
       ? Number(input.maxRaces)
       : null;
+  let dataSource = 'auto';
+  if (input.data_source !== undefined && input.data_source !== null && input.data_source !== '') {
+    const raw = String(input.data_source).trim().toLowerCase();
+    if (!['auto', 'api', 'scrape'].includes(raw)) {
+      throw new Error(`Invalid data_source "${input.data_source}". Use auto, api or scrape.`);
+    }
+    dataSource = raw;
+  }
 
   const fetchedAt = new Date().toISOString();
   Object.assign(summary, { date: dates[0], country, include, fetched_at: fetchedAt });
@@ -99,6 +109,34 @@ try {
   const records = [];
   const feedItems = [];
   const limitReached = () => maxRaces !== null && records.length >= maxRaces;
+
+  // ---- Morocco data path: MarcoTurf API or CasaCourses scrape ----
+  let moroccoSource = { path: 'scrape', items: null, apiUrl: '', fallbackReason: '' };
+  if (wantMA) {
+    moroccoSource = await resolveMoroccoSource({ dataSource, env: process.env, date: baseDate, days });
+    summary.morocco = {
+      data_source: dataSource,
+      path: moroccoSource.path,
+      api_url: moroccoSource.apiUrl,
+      api_items: Array.isArray(moroccoSource.items) ? moroccoSource.items.length : null,
+      fallback_reason: moroccoSource.fallbackReason,
+    };
+    if (moroccoSource.path === 'scrape' && moroccoSource.fallbackReason) {
+      summary.errors.push({
+        source: 'marocturf-api',
+        url: moroccoSource.apiUrl,
+        error: moroccoSource.fallbackReason,
+      });
+    }
+    log.info(
+      `MarocTurf: Morocco data path = ${moroccoSource.path}` +
+        (moroccoSource.path === 'api'
+          ? ` (${summary.morocco.api_items} items from MarcoTurf API)`
+          : moroccoSource.fallbackReason
+            ? ` (fallback: ${moroccoSource.fallbackReason})`
+            : ''),
+    );
+  }
 
   for (const runDate of dates) {
     // ---- PMU programme (France, and Morocco when PMU lists Moroccan meetings) ----
@@ -136,7 +174,7 @@ try {
     // ---- CasaCourses (Morocco) ----
     const casaRaces = [];
     const rssKhemissetPayouts = [];
-    if (wantMA) {
+    if (wantMA && moroccoSource.path === 'scrape') {
       const casaPages = [];
       if (include.results || include.programme) {
         try {
@@ -321,26 +359,36 @@ try {
       }
     }
 
-    // ---- CasaCourses races (Morocco) ----
-    const casaSeen = new Set();
-    for (const race of casaRaces) {
-      if (limitReached()) break;
-      const venue = race.venue ?? '';
-      const rn = race.race_number ?? '';
-      const rt = race.race_time ?? '';
-      const key = `${race.date}|${venue}|${rn}|${rt}|${race.race_name ?? ''}`;
-      if (casaSeen.has(key)) continue;
-      casaSeen.add(key);
-      const isProgramme = hasSorecProgramme(race.date || runDate) && (race.runners !== null);
-      records.push(
-        buildMoroccoRaceRecord({
-          race,
-          runDate,
-          fetchedAt,
-          isProgramme,
-          rssUrl: CASACOURSES_RSS_URL,
-        }),
-      );
+    // ---- Morocco races: MarcoTurf API or CasaCourses scrape ----
+    if (wantMA && moroccoSource.path === 'api') {
+      for (const item of moroccoSource.items ?? []) {
+        if (limitReached()) break;
+        if (String(item?.race_date ?? '') !== runDate) continue;
+        records.push(
+          buildMoroccoApiRecord({ item, fetchedAt, apiUrl: moroccoSource.apiUrl }),
+        );
+      }
+    } else {
+      const casaSeen = new Set();
+      for (const race of casaRaces) {
+        if (limitReached()) break;
+        const venue = race.venue ?? '';
+        const rn = race.race_number ?? '';
+        const rt = race.race_time ?? '';
+        const key = `${race.date}|${venue}|${rn}|${rt}|${race.race_name ?? ''}`;
+        if (casaSeen.has(key)) continue;
+        casaSeen.add(key);
+        const isProgramme = hasSorecProgramme(race.date || runDate) && (race.runners !== null);
+        records.push(
+          buildMoroccoRaceRecord({
+            race,
+            runDate,
+            fetchedAt,
+            isProgramme,
+            rssUrl: CASACOURSES_RSS_URL,
+          }),
+        );
+      }
     }
   }
 

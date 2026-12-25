@@ -5,7 +5,7 @@ One dataset item = one race. Each item carries the race programme, runners, resu
 
 - **Language:** Node.js 20 with the Apify SDK (`apify` v3, ESM) and `cheerio` for HTML parsing. Node was chosen because the PMU API is JSON, the Actor needs no browser, and the code stays small and easy to audit.
 - **Store category:** `SPORTS` (set it in Apify Console when you publish; `actor.json` does not hold the Store category).
-- **Public data only:** no login, no paid API, no API key.
+- **Public data only:** no login and no paid API. The optional MarcoTurf API uses a secret key set by the operator (see the _Morocco data source_ section).
 
 ## What it returns
 
@@ -55,6 +55,7 @@ Notes:
 | --- | --- | --- | --- |
 | `date` | string | today (UTC) | `YYYY-MM-DD` |
 | `country` | string | `ALL` | `MA` = Morocco, `FR` = France, `ALL` = Morocco + France |
+| `data_source` | string | `auto` | Morocco (MA) source: `auto` = MarcoTurf API first, then CasaCourses scrape on missing env or API error; `api` = MarcoTurf API only; `scrape` = CasaCourses/SOREC scrape only. France (FR) is not affected. |
 | `include` | object | `{ "programme": true, "results": true, "consensus": true }` | Fetch programme (race info + runners), results (arrival + payouts), consensus (press count) |
 | `maxRaces` | integer | none | Optional cap on the number of race items |
 
@@ -81,6 +82,19 @@ Other countries that PMU lists (Belgium, Spain, Chile, ...) are not part of this
 
 So on 2026-12-22 the Actor returned 24 French races and 0 Moroccan races, and said so in `RUN_SUMMARY`.
 When a SOREC page exposes structured data, or PMU lists a `MAR` meeting, the same code emits the item and credits that source.
+
+### Morocco data source (MarcoTurf API)
+
+The Actor can read Moroccan races from the MarcoTurf Rails API instead of scraping CasaCourses.
+
+- **Env vars:** `MAROCTURF_API_URL` (for example `https://marocturf.fly.dev`) and `MAROCTURF_API_KEY`.
+- **API call:** `GET {MAROCTURF_API_URL}/api/v1/morocco/races?date=YYYY-MM-DD&days=N` with header `X-API-Key: {MAROCTURF_API_KEY}`. The body is a bare JSON array `[ ... ]`.
+- **Secret:** Buffy sets these two values as Apify secret environment variables on the Actor (Console -> Actor -> Settings -> Environment variables, **Secret** checked). The key is never in the repo, the input or the logs.
+- **Paths:**
+  - `auto` (default): call the API when both env vars are set. If the env is missing, or the API fails (network error, 400, 401, 429, 5xx, bad body), fall back to the CasaCourses scrape. The path used is written to `RUN_SUMMARY.morocco` and the run log.
+  - `api`: call the API only. A missing env or an API error (for example 401) stops the run with a clear error. No scrape.
+  - `scrape`: today's CasaCourses/SOREC scrape only. The API is not called.
+- **Mapping:** API items map to the same dataset item shape. No named runners -> `runners: null` and `missing_runners: true`. Dividends become `payouts`/`dividends` with `source` (`CasaCourses (via MarcoTurf API)`), `source_url`, `raw_value` (from `amount_dh`) and `confidence`. Race `source` is the same via-API label and `source_url` is the item's `source_url`. The Actor never invents a runner or a name. France (FR) data is not changed.
 
 ### Morocco data today
 
