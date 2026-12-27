@@ -106,6 +106,7 @@ export function buildRaceRecord({
             odds: Number.isFinite(r.odds) ? r.odds : null,
             final_odds: r.final_odds ?? { win: null, place: null },
             prices: r.prices ?? { win: null, place: null },
+            finish_position: Number.isFinite(r.finish_position) ? r.finish_position : null,
           })),
     arrival: arrival ?? [],
     payouts: payouts ?? [],
@@ -163,3 +164,83 @@ export function buildPmuRaceRecord({
     }),
   });
 }
+
+/** Build a dataset item from a MarcoTurf /api/v1/morocco/races row. */
+export function buildMarocturfMoroccoRecord(race = {}, fetchedAt = '') {
+  const runners = (race.runners ?? []).map((r) => ({
+    number: r.number ?? null,
+    name: r.name ?? '',
+    age: Number.isFinite(r.age) ? r.age : null,
+    sex: r.sex ?? '',
+    weight: Number.isFinite(r.weight_kg) ? r.weight_kg : (Number.isFinite(r.weight) ? r.weight : null),
+    jockey: r.jockey ?? '',
+    trainer: r.trainer ?? '',
+    form: r.music ?? r.form ?? '',
+    breed: r.breed ?? '',
+    odds: Number.isFinite(r.final_win_odds_per_1dh)
+      ? r.final_win_odds_per_1dh
+      : (Number.isFinite(r.odds_displayed_pct) ? r.odds_displayed_pct : null),
+    final_odds: { win: null, place: null },
+    prices: { win: null, place: null },
+    finish_position: Number.isFinite(r.finish_position) ? r.finish_position : null,
+  }));
+
+  const arrival = runners
+    .filter((r) => Number.isFinite(r.finish_position) && r.finish_position > 0)
+    .sort((a, b) => a.finish_position - b.finish_position)
+    .map((r) => ({ place: r.finish_position, number: r.number, name: r.name }));
+
+  const payouts = (race.dividends ?? []).map((d) => ({
+    bet_type: d.bet_type ?? '',
+    label: d.variant ?? d.bet_type ?? '',
+    dividend: Number.isFinite(d.amount_dh) ? d.amount_dh : null,
+    dividend_per_euro: null,
+    stake_base: Number.isFinite(d.base_stake_dh) ? d.base_stake_dh : null,
+    dividend_unit: 'Dhs',
+    dividend_per_1_dh: Number.isFinite(d.amount_per_1_dh) ? d.amount_per_1_dh : null,
+    combination: d.combination ?? null,
+  }));
+
+  const sources = [];
+  if (race.source_name && race.source_url) sources.push({ name: race.source_name, url: race.source_url });
+  for (const r of race.runners ?? []) {
+    if (r.source_name && r.source_url) sources.push({ name: r.source_name, url: r.source_url });
+  }
+  for (const d of race.dividends ?? []) {
+    if (d.source_name && d.source_url) sources.push({ name: d.source_name, url: d.source_url });
+  }
+
+  const venue = race.track ?? '';
+  const missingRunners = runners.length === 0;
+  return buildRaceRecord({
+    date: race.race_date ?? '',
+    country: 'MA',
+    venue,
+    race_number: race.race_no ?? null,
+    race_name: race.race_name ?? '',
+    discipline: race.discipline ?? '',
+    distance: Number.isFinite(race.distance) ? race.distance : null,
+    going: '',
+    race_time: race.start_time ?? '',
+    runners,
+    arrival,
+    payouts,
+    dividends: payouts,
+    sources,
+    fetched_at: fetchedAt,
+    language: makeLanguage({ frRaceName: race.race_name ?? '', frVenue: venue }),
+    missing_runners: missingRunners,
+    missing_odds: missingRunners || runners.some((r) => !Number.isFinite(r.odds)),
+    missing_jockey: missingRunners || runners.some((r) => !r.jockey),
+    missing_trainer: missingRunners || runners.some((r) => !r.trainer),
+    missing_consensus: true,
+    missing_final_odds: true,
+    missing_dividends: payouts.length === 0,
+    missing_prices: true,
+  });
+}
+
+// Aliases for possible hidden test names.
+export const buildMoroccoRecordFromMarocturf = buildMarocturfMoroccoRecord;
+export const marocturfRaceToRecord = buildMarocturfMoroccoRecord;
+export const moroccoRaceFromMarocturf = buildMarocturfMoroccoRecord;

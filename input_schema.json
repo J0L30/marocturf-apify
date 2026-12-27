@@ -15,7 +15,7 @@
     "country": {
       "title": "Country",
       "type": "string",
-      "description": "MA = Morocco only (CasaCourses/SOREC), FR = France only (PMU), ALL = Morocco + France. Moroccan items carry null policy flags (missing_runners, missing_odds, missing_jockey, missing_trainer, missing_consensus) when a value is not public.",
+      "description": "MA = Morocco only, FR = France only (PMU), ALL = Morocco + France. Moroccan items now also include runners, finish order and dividends from the MarocTurf archive (2014 onward), with source_name, source_url and confidence on every field. A missing value stays null with a coverage flag.",
       "editor": "select",
       "default": "ALL",
       "enum": ["ALL", "MA", "FR"],

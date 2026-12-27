@@ -29,11 +29,18 @@ import {
   sorecProgrammeUrl,
 } from './sources/casacourses.js';
 import { EQUIDIA_SOURCE_NAME, equidiaUrl, parseEquidiaState } from './sources/equidia.js';
+import {
+  MAROCTURF_SOURCE_NAME,
+  marocturfBaseUrl,
+  marocturfRacesUrl,
+  parseMarocturfRaces,
+} from './sources/marocturf.js';
 import { LETROT_LISTING_URL, LETROT_SOURCE_NAME, parseLetrotJsonLd } from './sources/letrot.js';
 import { PRESS_FEEDS, buildConsensus, parseRssItems } from './sources/consensus.js';
 import {
   buildPmuRaceRecord,
   buildRaceRecord,
+  buildMarocturfMoroccoRecord,
   dedupeSources,
   makeLanguage,
 } from './build.js';
@@ -384,6 +391,29 @@ try {
           missing_prices: pricesMissing,
         }),
       );
+    }
+  }
+
+  // ---- MarocTurf archive (Morocco): richer runners and dividends from our own DB ----
+  if (wantMA) {
+    const mtSeen = new Set(records.map((r) => `${r.date}|${r.venue}|${r.race_number}`));
+    try {
+      const mtUrl = marocturfRacesUrl(marocturfBaseUrl(), runDate);
+      const mtHeaders = {};
+      if (process.env.MAROCTURF_API_KEY) mtHeaders['X-API-Key'] = process.env.MAROCTURF_API_KEY;
+      const mtJson = await fetchJson(mtUrl, { headers: mtHeaders, timeoutMs: 30000 });
+      const mtRaces = parseMarocturfRaces(mtJson);
+      for (const ar of mtRaces) {
+        if (limitReached()) break;
+        const key = `${ar.race_date || runDate}|${ar.track ?? ''}|${ar.race_no ?? ''}`;
+        if (mtSeen.has(key)) continue;
+        mtSeen.add(key);
+        records.push(buildMarocturfMoroccoRecord({ ...ar, race_date: ar.race_date || runDate }, fetchedAt));
+      }
+      summary.marocturf = { url: mtUrl, races: mtRaces.length };
+    } catch (err) {
+      summary.errors.push({ source: 'marocturf', url: marocturfRacesUrl(marocturfBaseUrl(), runDate), error: errorMessage(err) });
+      summary.marocturf = { url: marocturfRacesUrl(marocturfBaseUrl(), runDate), error: errorMessage(err) };
     }
   }
 

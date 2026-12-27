@@ -61,6 +61,7 @@ Other countries that PMU lists (Belgium, Spain, Chile, ...) are not part of this
 | Source | Used for | Notes |
 | --- | --- | --- |
 | PMU programme API `https://online.turfinfo.api.pmu.fr/rest/client/61/programme/DDMMYYYY` | Race programme, finish order, payouts | Also used for Morocco when PMU lists a `MAR` meeting |
+| MarocTurf public export `https://marocturf.fly.dev/api/v1/morocco/races` | Moroccan races, runners, finish order, dividends (2014 onward) | Our own compiled archive; each field keeps source_name, source_url and confidence. Credit: CasaCourses (casacourses.com). |
 | PMU `/participants` and `/rapports-definitifs` | Runners, odds, payouts | One request per race |
 | Equidia `https://www.equidia.fr/courses/YYYY-MM-DD/Rn/Cn` | Runner fallback | Only parsed (from the page's JSON state) when PMU gives no runners for a race |
 | Le Trot `https://www.letrot.com/courses/aujourd-hui` | French trot meetings | JSON-LD events; adds a Le Trot source link to matching French trot races |
@@ -74,7 +75,7 @@ Other countries that PMU lists (Belgium, Spain, Chile, ...) are not part of this
 - `e-sorec.ma` does not answer (connection timeout).
 - The PMU programme for 2026-12-22 lists 6 meetings: FRA, ESP, BEL, CHL. No `MAR` meeting.
 
-So on 2026-12-22 the Actor returned 24 French races and 0 Moroccan races, and said so in `RUN_SUMMARY`.
+The Actor now also reads the MarocTurf public export (`/api/v1/morocco/races?date=...`) for Moroccan races, runners and dividends from 2014 onward, in addition to the live sources above. On dates with no live Moroccan source, the archive still provides the stored races.
 When a SOREC page exposes structured data, or PMU lists a `MAR` meeting, the same code emits the item and credits that source.
 
 ### Morocco data today
