@@ -110,6 +110,10 @@ try {
   const wantFR = country === 'FR' || country === 'ALL';
   const wantMA = country === 'MA' || country === 'ALL';
   const records = [];
+  // Declared before the date loop: the consensus block after the loop reads it.
+  // A local declaration inside the loop threw "feedItems is not defined"
+  // (dontreapetyoursef.md rule 18).
+  const feedItems = [];
   const limitReached = () => maxRaces !== null && records.length >= maxRaces;
 
   for (const runDate of dates) {
@@ -230,7 +234,6 @@ try {
     }
 
     // ---- Public press RSS feeds (consensus) ----
-    const feedItems = [];
     if (include.consensus) {
       for (const feed of PRESS_FEEDS) {
         try {
@@ -397,7 +400,10 @@ try {
   // ---- MarocTurf archive (Morocco): richer runners and dividends from our own DB ----
   if (wantMA) {
     const mtSeen = new Set(records.map((r) => `${r.date}|${r.venue}|${r.race_number}`));
-    try {
+    // runDate only exists inside the date loop above, so the archive fetch
+    // needs its own pass over the dates. Without this the run threw
+    // "runDate is not defined" and returned no Moroccan items at all.
+    for (const runDate of dates) try {
       const mtUrl = marocturfRacesUrl(marocturfBaseUrl(), runDate);
       const mtHeaders = {};
       if (process.env.MAROCTURF_API_KEY) mtHeaders['X-API-Key'] = process.env.MAROCTURF_API_KEY;
