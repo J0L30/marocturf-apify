@@ -165,7 +165,7 @@ export function buildPmuRaceRecord({
   });
 }
 
-/** Build a dataset item from a MarcoTurf /api/v1/morocco/races row. */
+/** Build a dataset item from a MarcoTurf /api/v1/morocco/archive row. */
 export function buildMarocturfMoroccoRecord(race = {}, fetchedAt = '') {
   const runners = (race.runners ?? []).map((r) => ({
     number: r.number ?? null,

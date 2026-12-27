@@ -7,7 +7,7 @@ export function marocturfBaseUrl() {
 
 export function marocturfRacesUrl(base, date) {
   const b = (base || marocturfBaseUrl()).replace(/\/+$/, '');
-  return `${b}/api/v1/morocco/races?date=${encodeURIComponent(date)}`;
+  return `${b}/api/v1/morocco/archive?date=${encodeURIComponent(date)}`;
 }
 
 export function parseMarocturfRaces(json) {
@@ -17,4 +17,3 @@ export function parseMarocturfRaces(json) {
   if (Array.isArray(json.races)) return json.races;
   return [];
 }
-EOF
